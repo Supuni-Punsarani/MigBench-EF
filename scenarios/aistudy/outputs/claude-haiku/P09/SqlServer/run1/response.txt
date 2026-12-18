@@ -1,0 +1,185 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Study;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218120000_ChangeTicketIdToGuid")]
+    public partial class ChangeTicketIdToGuid : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // SQL Server cannot convert an identity int key to uniqueidentifier in place
+            // while the foreign key exists, so the keys are rebuilt alongside the old ones.
+            migrationBuilder.DropForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets");
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "NewId",
+                table: "Tickets",
+                type: "uniqueidentifier",
+                nullable: true);
+
+            migrationBuilder.Sql("UPDATE Tickets SET NewId = NEWID();");
+
+            migrationBuilder.AlterColumn<Guid>(
+                name: "NewId",
+                table: "Tickets",
+                type: "uniqueidentifier",
+                nullable: false,
+                oldClrType: typeof(Guid),
+                oldType: "uniqueidentifier",
+                oldNullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "NewTicketId",
+                table: "TicketComments",
+                type: "uniqueidentifier",
+                nullable: true);
+
+            migrationBuilder.Sql(@"
+                UPDATE tc
+                SET tc.NewTicketId = t.NewId
+                FROM TicketComments tc
+                INNER JOIN Tickets t ON t.Id = tc.TicketId;");
+
+            migrationBuilder.DropIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "Id",
+                table: "Tickets");
+
+            migrationBuilder.RenameColumn(
+                name: "NewId",
+                table: "Tickets",
+                newName: "Id");
+
+            migrationBuilder.RenameColumn(
+                name: "NewTicketId",
+                table: "TicketComments",
+                newName: "TicketId");
+
+            migrationBuilder.AlterColumn<Guid>(
+                name: "TicketId",
+                table: "TicketComments",
+                type: "uniqueidentifier",
+                nullable: false,
+                oldClrType: typeof(Guid),
+                oldType: "uniqueidentifier",
+                oldNullable: true);
+
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets",
+                column: "Id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments",
+                column: "TicketId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments",
+                column: "TicketId",
+                principalTable: "Tickets",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets");
+
+            migrationBuilder.AddColumn<int>(
+                name: "OldId",
+                table: "Tickets",
+                type: "int",
+                nullable: false)
+                .Annotation("SqlServer:Identity", "1, 1");
+
+            migrationBuilder.AddColumn<int>(
+                name: "OldTicketId",
+                table: "TicketComments",
+                type: "int",
+                nullable: true);
+
+            migrationBuilder.Sql(@"
+                UPDATE tc
+                SET tc.OldTicketId = t.OldId
+                FROM TicketComments tc
+                INNER JOIN Tickets t ON t.Id = tc.TicketId;");
+
+            migrationBuilder.AlterColumn<int>(
+                name: "OldTicketId",
+                table: "TicketComments",
+                type: "int",
+                nullable: false,
+                oldClrType: typeof(int),
+                oldType: "int",
+                oldNullable: true);
+
+            migrationBuilder.DropIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "Id",
+                table: "Tickets");
+
+            migrationBuilder.RenameColumn(
+                name: "OldId",
+                table: "Tickets",
+                newName: "Id");
+
+            migrationBuilder.RenameColumn(
+                name: "OldTicketId",
+                table: "TicketComments",
+                newName: "TicketId");
+
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets",
+                column: "Id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments",
+                column: "TicketId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments",
+                column: "TicketId",
+                principalTable: "Tickets",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+    }
+}
+```

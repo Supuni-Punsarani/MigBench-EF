@@ -1,0 +1,45 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_MakePatientPhoneRequired")]
+    public partial class MakePatientPhoneRequired : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Backfill existing NULLs so the NOT NULL constraint can be applied.
+            migrationBuilder.Sql(
+                "UPDATE \"Patients\" SET \"Phone\" = '' WHERE \"Phone\" IS NULL;");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "text",
+                nullable: false,
+                defaultValue: "",
+                oldClrType: typeof(string),
+                oldType: "text",
+                oldNullable: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "text",
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "text");
+        }
+    }
+}
+```

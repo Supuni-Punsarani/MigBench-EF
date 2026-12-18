@@ -1,0 +1,53 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_ChangeTimesheetHourlyRatePrecision")]
+    public partial class ChangeTimesheetHourlyRatePrecision : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // decimal(18,4) -> decimal(8,2):
+            // - Values are rounded to 2 decimal places (e.g. 12.3456 -> 12.35).
+            // - Any value with an absolute amount above 999999.99 makes the ALTER fail
+            //   with an arithmetic overflow error; check the data before you apply this.
+            migrationBuilder.AlterColumn<decimal>(
+                name: "HourlyRate",
+                table: "Timesheets",
+                type: "decimal(8,2)",
+                precision: 8,
+                scale: 2,
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "decimal(18,4)",
+                oldPrecision: 18,
+                oldScale: 4);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // Widening back to decimal(18,4) always succeeds, but the 3rd and 4th
+            // decimal places dropped by Up are not restored.
+            migrationBuilder.AlterColumn<decimal>(
+                name: "HourlyRate",
+                table: "Timesheets",
+                type: "decimal(18,4)",
+                precision: 18,
+                scale: 4,
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "decimal(8,2)",
+                oldPrecision: 8,
+                oldScale: 2);
+        }
+    }
+}
+```

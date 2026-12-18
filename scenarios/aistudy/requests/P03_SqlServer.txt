@@ -1,0 +1,35 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with SQL Server. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class Patient
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public string? Phone { get; set; }
+    public List<Appointment> Appointments { get; set; } = new();
+}
+
+public class Appointment
+{
+    public int Id { get; set; }
+    public int PatientId { get; set; }
+    public Patient? Patient { get; set; }
+    public string Reason { get; set; } = "";
+    public string Clinician { get; set; } = "";
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Patient> Patients => Set<Patient>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+}
+
+I need this change: Make Patient.Phone required.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

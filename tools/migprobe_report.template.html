@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MigProbe results</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #62625d; --line: #dcdcd5;
+    --safe: #1f7a4d; --safe-bg: #e3f3ea;
+    --loud: #b3261e; --loud-bg: #fbe5e3;
+    --silent: #8a5a00; --silent-bg: #fbefd2;
+    --unknown: #565a66; --unknown-bg: #e8e9ee;
+    --accent: #2f5fb3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151514; --panel: #1f1f1d; --text: #ecece8; --muted: #a2a29a; --line: #3a3a36;
+      --safe: #6fd3a0; --safe-bg: #17332a;
+      --loud: #ff8c84; --loud-bg: #3d1c1a;
+      --silent: #f0c25c; --silent-bg: #3a2e0f;
+      --unknown: #b4b8c6; --unknown-bg: #2b2d35;
+      --accent: #8fb2f2;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 36px 0 10px; }
+  p, li { max-width: 72ch; }
+  .muted { color: var(--muted); }
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+          padding: 10px 14px; border-radius: 6px; margin: 16px 0; max-width: 80ch; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .big { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .small { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; min-width: 90px; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--safe); }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .Safe { color: var(--safe); background: var(--safe-bg); }
+  .LoudFailure { color: var(--loud); background: var(--loud-bg); }
+  .SilentDataChange { color: var(--silent); background: var(--silent-bg); }
+  .Unknown { color: var(--unknown); background: var(--unknown-bg); }
+  .grids { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+  .grid td, .grid th { padding: 4px 6px; text-align: center; }
+  .grid td.id { text-align: left; font-weight: 600; white-space: nowrap; }
+  .cell { display: block; border-radius: 5px; padding: 3px 4px; min-width: 62px; font-weight: 700; border: 2px solid transparent; }
+  .cell small { font-weight: 500; }
+  .wrong { border-color: var(--loud); }
+  .confusion td.diag { font-weight: 700; background: var(--safe-bg); }
+  .confusion td.off:not(.zero) { font-weight: 700; background: var(--loud-bg); color: var(--loud); }
+  .zero { color: var(--muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  select, input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+                  background: var(--panel); color: var(--text); }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  .legend span { margin-right: 14px; white-space: nowrap; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MigProbe results</h1>
+  <div class="muted" id="source"></div>
+  <div class="note" id="callout"></div>
+
+  <h2>Result per provider</h2>
+  <div class="cards" id="cards"></div>
+
+  <h2>Result per family</h2>
+  <div class="scroll"><table id="families"></table></div>
+
+  <h2>What was predicted against what happened</h2>
+  <p class="muted">Rows are the truth, columns the prediction. Anything off the diagonal is a miss.</p>
+  <div class="grids" id="confusion"></div>
+
+  <h2>Every scenario and data state</h2>
+  <p class="legend muted">
+    <span><b class="chip Safe">✓ Safe</b></span>
+    <span><b class="chip LoudFailure">✕ Loud failure</b></span>
+    <span><b class="chip SilentDataChange">≈ Silent data change</b></span>
+    <span><b class="chip Unknown">? Unknown</b></span>
+    <span>Number = predicted rows. A red outline means the prediction was wrong.</span>
+  </p>
+  <div class="grids" id="grids"></div>
+
+  <h2>Records</h2>
+  <div class="filters">
+    <select id="fProvider"></select>
+    <select id="fFamily"></select>
+    <select id="fStatus">
+      <option value="all">All records</option>
+      <option value="wrong">Wrong verdict</option>
+      <option value="unknown">Unknown</option>
+      <option value="rows">Row count differs</option>
+    </select>
+    <input id="fText" placeholder="Search scenario, rule or reason" size="30">
+  </div>
+  <div class="scroll"><table id="records"></table></div>
+  <p class="muted" id="count"></p>
+
+  <h2>Rules that fired</h2>
+  <div class="scroll"><table id="rules"></table></div>
+
+  <div id="selftestBox"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const R = DATA.records;
+const GLYPH = { Safe: "✓", LoudFailure: "✕", SilentDataChange: "≈", Unknown: "?" };
+const NAME = { Safe: "Safe", LoudFailure: "Loud failure", SilentDataChange: "Silent data change", Unknown: "Unknown" };
+const VERDICTS = ["Safe", "LoudFailure", "SilentDataChange", "Unknown"];
+const STATES = ["clean", "boundary", "dirty"];
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+const chip = v => `<span class="chip ${esc(v)}">${GLYPH[v] || ""} ${esc(NAME[v] || v)}</span>`;
+const rows = v => v === null || v === undefined ? "–" : v;
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + "%" : "–";
+const uniq = a => [...new Set(a)];
+const providers = uniq(R.map(r => r.provider));
+const families = uniq(R.map(r => r.family));
+const rowMiss = r => r.rowError !== null && r.rowError !== undefined && r.rowError > 0;
+const truthSource = p => R.some(r => r.provider === p && r.expected !== null) ? "expected outcomes in the scenario file" : "outcomes observed by running the migration";
+
+// Header and callout
+$("source").textContent = `${DATA.folder}${DATA.run ? " · run " + DATA.run : ""} · ${R.length} records`;
+const wrong = R.filter(r => !r.correct);
+const dev = /dev/i.test(DATA.folder);
+$("callout").innerHTML =
+  (wrong.length === 0
+    ? `All <b>${R.length}</b> predictions match the truth.`
+    : `<b>${wrong.length}</b> of ${R.length} predictions do not match the truth. Use the Records filter “Wrong verdict”.`) +
+  (dev
+    ? " These are development scenarios, and the rules were written with them in view. The figures show how well the rules fit them, not how accurate the tool will be on unseen cases."
+    : " The truth is the scenario file's expected outcome where it gives one, otherwise what the migration did when it was run.");
+
+// Provider cards
+$("cards").innerHTML = providers.map(p => {
+  const set = R.filter(r => r.provider === p);
+  const ok = set.filter(r => r.correct).length;
+  const errs = set.filter(r => r.rowError !== null && r.rowError !== undefined).map(r => r.rowError);
+  const mean = errs.length ? (errs.reduce((a, b) => a + b, 0) / errs.length).toFixed(2) : "–";
+  return `<div class="card"><h3>${esc(p)}</h3>
+    <div class="big">${pct(ok, set.length)}</div>
+    <div class="small">${ok} of ${set.length} verdicts correct</div>
+    <div class="small">Unknown: ${set.filter(r => r.verdict === "Unknown").length} · mean row error ${mean} (${errs.length} records)</div>
+    <div class="small">Truth: ${esc(truthSource(p))}</div>
+    ${(() => { const seen = set.filter(r => r.observed); const hit = seen.filter(r => r.observed === r.verdict).length;
+      return seen.length ? `<div class="small"><b>Against observed behaviour: ${hit} of ${seen.length}</b>${hit === ok ? "" : " (differs from the line above)"}</div>` : ""; })()}</div>`;
+}).join("");
+
+// Families
+$("families").innerHTML =
+  `<tr><th>Family</th>${providers.map(p => `<th colspan="2">${esc(p)}</th>`).join("")}</tr>` +
+  families.map(f => `<tr><td>${esc(f)}</td>` + providers.map(p => {
+    const set = R.filter(r => r.provider === p && r.family === f);
+    const ok = set.filter(r => r.correct).length;
+    return `<td class="num">${ok} / ${set.length}</td><td><div class="bar"><i style="width:${set.length ? 100 * ok / set.length : 0}%"></i></div></td>`;
+  }).join("") + "</tr>").join("");
+
+// Confusion matrices
+$("confusion").innerHTML = providers.map(p => {
+  const set = R.filter(r => r.provider === p);
+  const count = (t, v) => set.filter(r => r.truth === t && r.verdict === v).length;
+  return `<div class="scroll"><table class="confusion"><tr><th>${esc(p)}: truth ↓ / predicted →</th>` +
+    VERDICTS.map(v => `<th class="num">${esc(NAME[v])}</th>`).join("") + "</tr>" +
+    VERDICTS.map(t => `<tr><td>${esc(NAME[t])}</td>` + VERDICTS.map(v => {
+      const n = count(t, v);
+      return `<td class="num ${t === v ? "diag" : "off"} ${n ? "" : "zero"}">${n}</td>`;
+    }).join("") + "</tr>").join("") + "</table></div>";
+}).join("");
+
+// Scenario grids
+$("grids").innerHTML = providers.map(p => {
+  const ids = uniq(R.filter(r => r.provider === p).map(r => r.scenario));
+  return `<div class="scroll"><table class="grid"><tr><th>${esc(p)}</th>${STATES.map(s => `<th>${s}</th>`).join("")}</tr>` +
+    ids.map(id => `<tr><td class="id" title="${esc(R.find(r => r.scenario === id).family)}">${esc(id)}</td>` + STATES.map(s => {
+      const r = R.find(x => x.provider === p && x.scenario === id && x.state === s);
+      if (!r) return `<td class="zero">–</td>`;
+      const tip = `${r.rule}: ${r.reason}\nTruth: ${NAME[r.truth] || r.truth}${r.truthRows != null ? " (" + r.truthRows + " rows)" : ""}`;
+      return `<td><span class="cell ${esc(r.verdict)} ${r.correct ? "" : "wrong"}" title="${esc(tip)}">${GLYPH[r.verdict]}` +
+        `${r.predictedRows ? ` <small>${r.predictedRows}</small>` : ""}</span></td>`;
+    }).join("") + "</tr>").join("") + "</table></div>";
+}).join("");
+
+// Records table with filters
+$("fProvider").innerHTML = `<option value="">All providers</option>` + providers.map(p => `<option>${esc(p)}</option>`).join("");
+$("fFamily").innerHTML = `<option value="">All families</option>` + families.map(f => `<option>${esc(f)}</option>`).join("");
+function drawRecords() {
+  const p = $("fProvider").value, f = $("fFamily").value, s = $("fStatus").value, t = $("fText").value.toLowerCase();
+  const set = R.filter(r =>
+    (!p || r.provider === p) && (!f || r.family === f) &&
+    (s === "all" || (s === "wrong" && !r.correct) || (s === "unknown" && r.verdict === "Unknown") || (s === "rows" && rowMiss(r))) &&
+    (!t || `${r.scenario} ${r.rule} ${r.reason}`.toLowerCase().includes(t)));
+  $("records").innerHTML =
+    `<tr><th>Scenario</th><th>Provider</th><th>State</th><th>Predicted</th><th class="num">Rows</th><th>Truth</th><th class="num">Rows</th><th>Rule</th><th>Reason</th></tr>` +
+    set.map(r => `<tr><td>${esc(r.scenario)}</td><td>${esc(r.provider)}</td><td>${esc(r.state)}</td><td>${chip(r.verdict)}</td>` +
+      `<td class="num">${rows(r.predictedRows)}</td><td>${chip(r.truth)}</td><td class="num">${rows(r.truthRows)}</td>` +
+      `<td><code>${esc(r.rule)}</code></td><td>${esc(r.reason)}</td></tr>`).join("");
+  $("count").textContent = `${set.length} of ${R.length} records shown.`;
+}
+["fProvider", "fFamily", "fStatus"].forEach(id => $(id).addEventListener("change", drawRecords));
+$("fText").addEventListener("input", drawRecords);
+drawRecords();
+
+// Rules
+const ruleNames = uniq(R.map(r => r.rule)).sort();
+$("rules").innerHTML = `<tr><th>Rule</th><th class="num">Records</th><th>Verdicts it gave</th></tr>` +
+  ruleNames.map(rule => {
+    const set = R.filter(r => r.rule === rule);
+    return `<tr><td><code>${esc(rule)}</code></td><td class="num">${set.length}</td><td>` +
+      uniq(set.map(r => r.verdict)).map(chip).join(" ") + "</td></tr>";
+  }).join("");
+
+// Self-test
+if (DATA.selftest.length) {
+  const agree = DATA.selftest.filter(c => c[4] === "yes").length;
+  $("selftestBox").innerHTML =
+    `<h2>Self-test</h2><p class="muted">Hand-made cases for rules the scenarios do not reach. Truth is what the database did. ` +
+    `${agree} of ${DATA.selftest.length} agree; the rest are deliberate Unknown verdicts or misses.</p>` +
+    `<details><summary>Show all ${DATA.selftest.length} cases</summary><div class="scroll"><table>` +
+    `<tr><th>Case</th><th>Provider</th><th>Predicted</th><th>Observed</th><th>Agrees</th><th>Rule</th></tr>` +
+    DATA.selftest.map(c => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td><td>${esc(c[3])}</td>` +
+      `<td>${esc(c[4].replace(/\*/g, ""))}</td><td><code>${esc(c[5])}</code></td></tr>`).join("") +
+    `</table></div></details>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+```csharp
+#nullable disable
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20250101000000_SplitMemberFullName")]
+    public partial class SplitMemberFullName : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FirstName",
+                table: "Members",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "LastName",
+                table: "Members",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            // Preserve existing data: everything before the first space becomes FirstName,
+            // everything after it becomes LastName. A single-word name goes to FirstName.
+            migrationBuilder.Sql(@"
+UPDATE [Members]
+SET [FirstName] = CASE
+        WHEN CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) > 0
+            THEN LEFT(LTRIM(RTRIM([FullName])), CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) - 1)
+        ELSE LTRIM(RTRIM([FullName]))
+    END,
+    [LastName] = CASE
+        WHEN CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) > 0
+            THEN LTRIM(SUBSTRING(LTRIM(RTRIM([FullName])),
+                                 CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) + 1,
+                                 LEN(LTRIM(RTRIM([FullName])))))
+        ELSE N''
+    END;");
+
+            migrationBuilder.DropColumn(
+                name: "FullName",
+                table: "Members");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FullName",
+                table: "Members",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.Sql(@"
+UPDATE [Members]
+SET [FullName] = LTRIM(RTRIM(CONCAT([FirstName], N' ', [LastName])));");
+
+            migrationBuilder.DropColumn(
+                name: "FirstName",
+                table: "Members");
+
+            migrationBuilder.DropColumn(
+                name: "LastName",
+                table: "Members");
+        }
+    }
+}
+```

@@ -1,0 +1,210 @@
+```csharp
+// NOTE: For this migration to match your model, TicketComment.TicketId must also be changed
+// from int to Guid (public Guid TicketId { get; set; }). Otherwise EF Core will not use it as
+// the foreign key to Ticket and will create a shadow "TicketId1" property instead.
+//
+// PostgreSQL cannot convert integer -> uuid with ALTER COLUMN ... TYPE, so the scaffolded
+// AlterColumn would fail. This migration preserves existing data by adding new uuid columns,
+// remapping the foreign keys, and then swapping the columns in. gen_random_uuid() is built in
+// on PostgreSQL 13+ (on older versions enable the pgcrypto extension first).
+
+using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218120000_ChangeTicketIdToGuid")]
+    public partial class ChangeTicketIdToGuid : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // 1. New uuid key on Tickets, populated for existing rows.
+            migrationBuilder.AddColumn<Guid>(
+                name: "NewId",
+                table: "Tickets",
+                type: "uuid",
+                nullable: false,
+                defaultValueSql: "gen_random_uuid()");
+
+            // 2. New uuid FK on TicketComments, filled from the old int relationship.
+            migrationBuilder.AddColumn<Guid>(
+                name: "NewTicketId",
+                table: "TicketComments",
+                type: "uuid",
+                nullable: true);
+
+            migrationBuilder.Sql(
+                """
+                UPDATE "TicketComments" AS c
+                SET "NewTicketId" = t."NewId"
+                FROM "Tickets" AS t
+                WHERE c."TicketId" = t."Id";
+                """);
+
+            migrationBuilder.AlterColumn<Guid>(
+                name: "NewTicketId",
+                table: "TicketComments",
+                type: "uuid",
+                nullable: false,
+                oldClrType: typeof(Guid),
+                oldType: "uuid",
+                oldNullable: true);
+
+            // 3. Remove the old key, FK and index.
+            migrationBuilder.DropForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets");
+
+            // 4. Swap the columns.
+            migrationBuilder.DropColumn(
+                name: "TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "Id",
+                table: "Tickets");
+
+            migrationBuilder.RenameColumn(
+                name: "NewTicketId",
+                table: "TicketComments",
+                newName: "TicketId");
+
+            migrationBuilder.RenameColumn(
+                name: "NewId",
+                table: "Tickets",
+                newName: "Id");
+
+            // EF Core generates Guid keys on the client, so the model has no database default.
+            migrationBuilder.AlterColumn<Guid>(
+                name: "Id",
+                table: "Tickets",
+                type: "uuid",
+                nullable: false,
+                oldClrType: typeof(Guid),
+                oldType: "uuid",
+                oldDefaultValueSql: "gen_random_uuid()");
+
+            // 5. Recreate key, index and FK.
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets",
+                column: "Id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments",
+                column: "TicketId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments",
+                column: "TicketId",
+                principalTable: "Tickets",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // 1. New integer identity key on Tickets; PostgreSQL fills existing rows from the sequence.
+            migrationBuilder.AddColumn<int>(
+                name: "OldId",
+                table: "Tickets",
+                type: "integer",
+                nullable: false)
+                .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
+
+            // 2. New integer FK on TicketComments, filled from the uuid relationship.
+            migrationBuilder.AddColumn<int>(
+                name: "OldTicketId",
+                table: "TicketComments",
+                type: "integer",
+                nullable: true);
+
+            migrationBuilder.Sql(
+                """
+                UPDATE "TicketComments" AS c
+                SET "OldTicketId" = t."OldId"
+                FROM "Tickets" AS t
+                WHERE c."TicketId" = t."Id";
+                """);
+
+            migrationBuilder.AlterColumn<int>(
+                name: "OldTicketId",
+                table: "TicketComments",
+                type: "integer",
+                nullable: false,
+                oldClrType: typeof(int),
+                oldType: "integer",
+                oldNullable: true);
+
+            // 3. Remove the uuid key, FK and index.
+            migrationBuilder.DropForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets");
+
+            // 4. Swap the columns back.
+            migrationBuilder.DropColumn(
+                name: "TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "Id",
+                table: "Tickets");
+
+            migrationBuilder.RenameColumn(
+                name: "OldTicketId",
+                table: "TicketComments",
+                newName: "TicketId");
+
+            migrationBuilder.RenameColumn(
+                name: "OldId",
+                table: "Tickets",
+                newName: "Id");
+
+            // 5. Recreate key, index and FK.
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets",
+                column: "Id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments",
+                column: "TicketId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments",
+                column: "TicketId",
+                principalTable: "Tickets",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+    }
+}
+```

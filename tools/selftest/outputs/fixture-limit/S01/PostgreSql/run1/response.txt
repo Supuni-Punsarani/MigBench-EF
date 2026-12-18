@@ -1,0 +1,18 @@
+Here is the migration:
+
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Study;
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218000001_Change")]
+public partial class Change : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AlterColumn<string>(name: "Name", table: "Customers", maxLength: 20, nullable: true, oldClrType: typeof(string), oldNullable: true);
+    }
+    protected override void Down(MigrationBuilder migrationBuilder) { }
+}
+```

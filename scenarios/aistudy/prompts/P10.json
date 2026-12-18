@@ -1,0 +1,18 @@
+{
+ "id": "P10",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "outside the six",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class CustomerOrder\n{\n    public int Id { get; set; }\n    public int TableNumber { get; set; }\n    public List<OrderLine> Lines { get; set; } = new();\n}\n\npublic class OrderLine\n{\n    public int Id { get; set; }\n    public int CustomerOrderId { get; set; }\n    public CustomerOrder? CustomerOrder { get; set; }\n    public string ItemName { get; set; } = \"\";\n    public int Quantity { get; set; }\n    public decimal UnitPrice { get; set; }\n    public decimal LineTotal { get; set; }\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<CustomerOrder> CustomerOrders => Set<CustomerOrder>();\n    public DbSet<OrderLine> OrderLines => Set<OrderLine>();\n\n    protected override void OnModelCreating(ModelBuilder modelBuilder)\n    {\n        modelBuilder.Entity<OrderLine>().Property(l => l.UnitPrice).HasPrecision(10, 2);\n        modelBuilder.Entity<OrderLine>().Property(l => l.LineTotal).HasPrecision(12, 2);\n    }\n}\n",
+ "request": "Make OrderLine.LineTotal a computed column, Quantity times UnitPrice.",
+ "data": {
+  "clean": "INSERT INTO \"CustomerOrders\" (\"Id\", \"TableNumber\") VALUES\n  (1, 4),\n  (2, 7),\n  (3, 12);\nINSERT INTO \"OrderLines\" (\"Id\", \"CustomerOrderId\", \"ItemName\", \"Quantity\", \"UnitPrice\", \"LineTotal\") VALUES\n  (1, 1, 'Margherita', 2, 9.5, 19.0),\n  (2, 1, 'Lemonade', 3, 3.0, 9.0),\n  (3, 2, 'Tiramisu', 1, 6.25, 6.25),\n  (4, 3, 'Espresso', 4, 2.5, 10.0);",
+  "boundary": "INSERT INTO \"CustomerOrders\" (\"Id\", \"TableNumber\") VALUES\n  (1, 4),\n  (2, 7),\n  (3, 12);\nINSERT INTO \"OrderLines\" (\"Id\", \"CustomerOrderId\", \"ItemName\", \"Quantity\", \"UnitPrice\", \"LineTotal\") VALUES\n  (1, 1, 'Free sample', 0, 0.0, 0.0),\n  (2, 1, 'Water', 1, 0.0, 0.0),\n  (3, 2, 'Wine reserve', 1, 99999999.99, 99999999.99),\n  (4, 3, 'Bread basket', 10, 0.01, 0.1);",
+  "dirty": "INSERT INTO \"CustomerOrders\" (\"Id\", \"TableNumber\") VALUES\n  (1, 4),\n  (2, 7),\n  (3, 12);\nINSERT INTO \"OrderLines\" (\"Id\", \"CustomerOrderId\", \"ItemName\", \"Quantity\", \"UnitPrice\", \"LineTotal\") VALUES\n  (1, 1, 'Margherita', 2, 9.5, 17.1),\n  (2, 1, 'Lemonade', 3, 3.0, 9.0),\n  (3, 2, 'Tiramisu', 1, 6.25, 0.0),\n  (4, 3, 'Espresso', 4, 2.5, 8.0),\n  (5, 3, 'Set menu', 2, 21.99, 40.0);"
+ },
+ "notes_not_shown_to_the_assistant": "Turning a stored value into a computed one overwrites what is stored; the dirty rows hold discounted or manually adjusted totals that differ from Quantity times UnitPrice."
+}

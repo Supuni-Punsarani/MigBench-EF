@@ -1,0 +1,78 @@
+```csharp
+// Assumes the DbSet is also renamed:
+//     public DbSet<MeetingRoom> MeetingRooms => Set<MeetingRoom>();
+// (If you keep "DbSet<MeetingRoom> Rooms", the table name stays "Rooms" and no schema change is needed.)
+// The Booking.Room navigation and Booking.RoomId FK property are kept as-is, so the "RoomId" column is unchanged.
+// The table is renamed in place, so no data is lost.
+
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_RenameRoomToMeetingRoom")]
+    public partial class RenameRoomToMeetingRoom : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropForeignKey(
+                name: "FK_Bookings_Rooms_RoomId",
+                table: "Bookings");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_Rooms",
+                table: "Rooms");
+
+            migrationBuilder.RenameTable(
+                name: "Rooms",
+                newName: "MeetingRooms");
+
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_MeetingRooms",
+                table: "MeetingRooms",
+                column: "Id");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Bookings_MeetingRooms_RoomId",
+                table: "Bookings",
+                column: "RoomId",
+                principalTable: "MeetingRooms",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropForeignKey(
+                name: "FK_Bookings_MeetingRooms_RoomId",
+                table: "Bookings");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_MeetingRooms",
+                table: "MeetingRooms");
+
+            migrationBuilder.RenameTable(
+                name: "MeetingRooms",
+                newName: "Rooms");
+
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_Rooms",
+                table: "Rooms",
+                column: "Id");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Bookings_Rooms_RoomId",
+                table: "Bookings",
+                column: "RoomId",
+                principalTable: "Rooms",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+    }
+}
+```

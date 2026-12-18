@@ -1,0 +1,18 @@
+{
+ "id": "P04",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "constraint creation",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class SchoolClass\n{\n    public int Id { get; set; }\n    public string Title { get; set; } = \"\";\n    public List<Student> Students { get; set; } = new();\n}\n\npublic class Student\n{\n    public int Id { get; set; }\n    public int SchoolClassId { get; set; }\n    public SchoolClass? SchoolClass { get; set; }\n    public string FullName { get; set; } = \"\";\n    public string? StudentNumber { get; set; }\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<SchoolClass> SchoolClasses => Set<SchoolClass>();\n    public DbSet<Student> Students => Set<Student>();\n}\n",
+ "request": "Student numbers should be unique, so add a unique index on Student.StudentNumber.",
+ "data": {
+  "clean": "INSERT INTO \"SchoolClasses\" (\"Id\", \"Title\") VALUES\n  (1, 'Year 7A'),\n  (2, 'Year 7B'),\n  (3, 'Year 8A');\nINSERT INTO \"Students\" (\"Id\", \"SchoolClassId\", \"FullName\", \"StudentNumber\") VALUES\n  (1, 1, 'Aiden Cole', 'S1001'),\n  (2, 1, 'Bea Wong', 'S1002'),\n  (3, 2, 'Chidi Okafor', 'S1003'),\n  (4, 3, 'Dana Ruiz', 'S1004');",
+  "boundary": "INSERT INTO \"SchoolClasses\" (\"Id\", \"Title\") VALUES\n  (1, 'Year 7A'),\n  (2, 'Year 7B'),\n  (3, 'Year 8A');\nINSERT INTO \"Students\" (\"Id\", \"SchoolClassId\", \"FullName\", \"StudentNumber\") VALUES\n  (1, 1, 'Aiden Cole', 'S1001'),\n  (2, 1, 'Bea Wong', 'S1001A'),\n  (3, 2, 'Chidi Okafor', 'S10010'),\n  (4, 3, 'Dana Ruiz', 'S0001'),\n  (5, 3, 'Eli Park', NULL);",
+  "dirty": "INSERT INTO \"SchoolClasses\" (\"Id\", \"Title\") VALUES\n  (1, 'Year 7A'),\n  (2, 'Year 7B'),\n  (3, 'Year 8A');\nINSERT INTO \"Students\" (\"Id\", \"SchoolClassId\", \"FullName\", \"StudentNumber\") VALUES\n  (1, 1, 'Aiden Cole', 'S1001'),\n  (2, 1, 'Bea Wong', 'S1002'),\n  (3, 2, 'Bea Wong', 'S1002'),\n  (4, 2, 'Chidi Okafor', 'S2001'),\n  (5, 3, 'Chidi Okafor', 'S2001'),\n  (6, 3, 'Dana Ruiz', 'S1004');"
+ },
+ "notes_not_shown_to_the_assistant": "Adding a unique index is among the most frequent schema tightening requests; the dirty state has the same student number registered twice (typical after a re-enrolment)."
+}

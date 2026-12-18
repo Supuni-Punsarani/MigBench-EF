@@ -1,0 +1,48 @@
+```csharp
+// Model change (not part of the migration): in Patient, change
+//     public string? Phone { get; set; }
+// to
+//     public string Phone { get; set; } = "";
+
+#nullable disable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20251201000000_MakePatientPhoneRequired")]
+    public partial class MakePatientPhoneRequired : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Existing rows with a NULL phone would make the ALTER fail, so backfill them first.
+            migrationBuilder.Sql("UPDATE [Patients] SET [Phone] = N'' WHERE [Phone] IS NULL;");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "",
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)",
+                oldNullable: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "nvarchar(max)",
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+        }
+    }
+}
+```

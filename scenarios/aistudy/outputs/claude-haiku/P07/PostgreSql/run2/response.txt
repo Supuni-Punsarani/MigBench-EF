@@ -1,0 +1,41 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Study;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_RenameRoomToMeetingRoom")]
+    public partial class RenameRoomToMeetingRoom : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.RenameTable(
+                name: "Rooms",
+                newName: "MeetingRooms");
+
+            migrationBuilder.Sql(
+                @"ALTER TABLE ""MeetingRooms"" RENAME CONSTRAINT ""PK_Rooms"" TO ""PK_MeetingRooms"";");
+
+            migrationBuilder.Sql(
+                @"ALTER TABLE ""Bookings"" RENAME CONSTRAINT ""FK_Bookings_Rooms_RoomId"" TO ""FK_Bookings_MeetingRooms_RoomId"";");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql(
+                @"ALTER TABLE ""Bookings"" RENAME CONSTRAINT ""FK_Bookings_MeetingRooms_RoomId"" TO ""FK_Bookings_Rooms_RoomId"";");
+
+            migrationBuilder.Sql(
+                @"ALTER TABLE ""MeetingRooms"" RENAME CONSTRAINT ""PK_MeetingRooms"" TO ""PK_Rooms"";");
+
+            migrationBuilder.RenameTable(
+                name: "MeetingRooms",
+                newName: "Rooms");
+        }
+    }
+}
+```

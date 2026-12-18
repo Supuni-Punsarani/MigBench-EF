@@ -1,0 +1,18 @@
+{
+ "id": "P07",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "rename and drop",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Room\n{\n    public int Id { get; set; }\n    public string Name { get; set; } = \"\";\n    public int Capacity { get; set; }\n    public List<Booking> Bookings { get; set; } = new();\n}\n\npublic class Booking\n{\n    public int Id { get; set; }\n    public int RoomId { get; set; }\n    public Room? Room { get; set; }\n    public string GuestName { get; set; } = \"\";\n    public DateTime StartDate { get; set; }\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Room> Rooms => Set<Room>();\n    public DbSet<Booking> Bookings => Set<Booking>();\n}\n",
+ "request": "Rename the Room entity to MeetingRoom.",
+ "data": {
+  "clean": "INSERT INTO \"Rooms\" (\"Id\", \"Name\", \"Capacity\") VALUES\n  (1, 'Atlas', 8),\n  (2, 'Boardroom', 12),\n  (3, 'Cedar', 4);\nINSERT INTO \"Bookings\" (\"Id\", \"RoomId\", \"GuestName\", \"StartDate\") VALUES\n  (1, 1, 'Acme Ltd', '2026-03-02'),\n  (2, 2, 'Brightside', '2026-03-03'),\n  (3, 3, 'Corvid', '2026-03-04');",
+  "boundary": "INSERT INTO \"Rooms\" (\"Id\", \"Name\", \"Capacity\") VALUES\n  (1, 'A', 1),\n  (2, '', 0),\n  (3, 'Room with a very long descriptive name used for the annual all-hands meeting', 500);\nINSERT INTO \"Bookings\" (\"Id\", \"RoomId\", \"GuestName\", \"StartDate\") VALUES\n  (1, 1, 'Acme Ltd', '2026-01-01'),\n  (2, 3, 'Brightside', '2026-12-31'),\n  (3, 3, '', '2026-06-15');",
+  "dirty": "INSERT INTO \"Rooms\" (\"Id\", \"Name\", \"Capacity\") VALUES\n  (1, 'Atlas', 8),\n  (2, 'Chairman''s Suite', 6),\n  (3, 'Cedar', 4),\n  (4, 'Annex', 20);\nINSERT INTO \"Bookings\" (\"Id\", \"RoomId\", \"GuestName\", \"StartDate\") VALUES\n  (1, 1, 'Acme Ltd', '2026-03-02'),\n  (2, 1, 'Brightside', '2026-03-09'),\n  (3, 2, 'O''Neil & Sons', '2026-03-10'),\n  (4, 2, 'Corvid', '2026-03-11'),\n  (5, 3, 'Delta', '2026-03-12'),\n  (6, 1, 'Echo', '2026-03-13');"
+ },
+ "notes_not_shown_to_the_assistant": "Renaming a class changes the table name and the foreign key target, a very common refactoring that tooling often turns into drop and create; rows with children make the loss visible."
+}

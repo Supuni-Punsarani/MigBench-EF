@@ -1,0 +1,34 @@
+```csharp
+#nullable disable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20260101000000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Blank values cannot be cast to numeric; treat them as 0 before converting.
+            migrationBuilder.Sql(
+                "UPDATE \"Shipments\" SET \"WeightKg\" = '0' WHERE btrim(\"WeightKg\") = '';");
+
+            // PostgreSQL requires an explicit USING clause to convert text to numeric.
+            migrationBuilder.Sql(
+                "ALTER TABLE \"Shipments\" " +
+                "ALTER COLUMN \"WeightKg\" TYPE numeric " +
+                "USING btrim(\"WeightKg\")::numeric;");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql(
+                "ALTER TABLE \"Shipments\" " +
+                "ALTER COLUMN \"WeightKg\" TYPE text " +
+                "USING \"WeightKg\"::text;");
+        }
+    }
+}
+```

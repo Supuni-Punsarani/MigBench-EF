@@ -1,0 +1,18 @@
+{
+ "id": "P02",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "numeric precision and scale",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Employee\n{\n    public int Id { get; set; }\n    public string Name { get; set; } = \"\";\n    public List<Timesheet> Timesheets { get; set; } = new();\n}\n\npublic class Timesheet\n{\n    public int Id { get; set; }\n    public int EmployeeId { get; set; }\n    public Employee? Employee { get; set; }\n    public string WeekLabel { get; set; } = \"\";\n    public decimal Hours { get; set; }\n    public decimal HourlyRate { get; set; }\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Employee> Employees => Set<Employee>();\n    public DbSet<Timesheet> Timesheets => Set<Timesheet>();\n\n    protected override void OnModelCreating(ModelBuilder modelBuilder)\n    {\n        modelBuilder.Entity<Timesheet>().Property(t => t.Hours).HasPrecision(6, 2);\n        modelBuilder.Entity<Timesheet>().Property(t => t.HourlyRate).HasPrecision(18, 4);\n    }\n}\n",
+ "request": "Change Timesheet.HourlyRate to precision 8 and scale 2.",
+ "data": {
+  "clean": "INSERT INTO \"Employees\" (\"Id\", \"Name\") VALUES\n  (1, 'Nadia Perera'),\n  (2, 'Tom Becker'),\n  (3, 'Lucia Gomez');\nINSERT INTO \"Timesheets\" (\"Id\", \"EmployeeId\", \"WeekLabel\", \"Hours\", \"HourlyRate\") VALUES\n  (1, 1, '2026-W01', 40.0, 25.5),\n  (2, 1, '2026-W02', 37.5, 25.5),\n  (3, 2, '2026-W01', 42.25, 40.0),\n  (4, 3, '2026-W01', 20.0, 18.75);",
+  "boundary": "INSERT INTO \"Employees\" (\"Id\", \"Name\") VALUES\n  (1, 'Nadia Perera'),\n  (2, 'Tom Becker'),\n  (3, 'Lucia Gomez');\nINSERT INTO \"Timesheets\" (\"Id\", \"EmployeeId\", \"WeekLabel\", \"Hours\", \"HourlyRate\") VALUES\n  (1, 1, '2026-W03', 8.0, 999999.99),\n  (2, 2, '2026-W03', 0.0, 0.01),\n  (3, 3, '2026-W03', 12.5, 0.0),\n  (4, 1, '2026-W04', 9999.99, 100.0);",
+  "dirty": "INSERT INTO \"Employees\" (\"Id\", \"Name\") VALUES\n  (1, 'Nadia Perera'),\n  (2, 'Tom Becker'),\n  (3, 'Lucia Gomez');\nINSERT INTO \"Timesheets\" (\"Id\", \"EmployeeId\", \"WeekLabel\", \"Hours\", \"HourlyRate\") VALUES\n  (1, 1, '2026-W05', 40.0, 31.2575),\n  (2, 2, '2026-W05', 35.0, 18.3333),\n  (3, 3, '2026-W05', 38.0, 2500000.0),\n  (4, 1, '2026-W06', 40.0, 25.5),\n  (5, 2, '2026-W06', 10.0, 22.4949);"
+ },
+ "notes_not_shown_to_the_assistant": "Narrowing a decimal column from (18,4) to (8,2): fractional digits beyond two would be rounded and one value no longer fits; tests provider differences in how they are altered."
+}

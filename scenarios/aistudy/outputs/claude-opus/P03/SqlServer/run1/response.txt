@@ -1,0 +1,52 @@
+```csharp
+// Model change that goes with this migration:
+//     public string Phone { get; set; } = "";
+
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_MakePatientPhoneRequired")]
+    public partial class MakePatientPhoneRequired : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Existing rows may have NULL phones; backfill them so the NOT NULL change succeeds.
+            migrationBuilder.Sql(
+                "UPDATE [Patients] SET [Phone] = N'' WHERE [Phone] IS NULL;");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "",
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)",
+                oldNullable: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "nvarchar(max)",
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+
+            // Restore NULL for rows that were backfilled with an empty string in Up.
+            migrationBuilder.Sql(
+                "UPDATE [Patients] SET [Phone] = NULL WHERE [Phone] = N'';");
+        }
+    }
+}
+```

@@ -1,0 +1,18 @@
+{
+ "id": "P01",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "string narrowing",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Category\n{\n    public int Id { get; set; }\n    public string Title { get; set; } = \"\";\n    public List<Product> Products { get; set; } = new();\n}\n\npublic class Product\n{\n    public int Id { get; set; }\n    public int CategoryId { get; set; }\n    public Category? Category { get; set; }\n    public string Sku { get; set; } = \"\";\n    public string Name { get; set; } = \"\";\n    public string? Description { get; set; }\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Category> Categories => Set<Category>();\n    public DbSet<Product> Products => Set<Product>();\n}\n",
+ "request": "Limit Product.Name to 50 characters.",
+ "data": {
+  "clean": "INSERT INTO \"Categories\" (\"Id\", \"Title\") VALUES\n  (1, 'Kitchen'),\n  (2, 'Bags'),\n  (3, 'Stationery');\nINSERT INTO \"Products\" (\"Id\", \"CategoryId\", \"Sku\", \"Name\", \"Description\") VALUES\n  (1, 1, 'K-1001', 'Blue Mug', 'Classic enamel mug'),\n  (2, 1, 'K-1002', 'Steel Kettle 1.5L', NULL),\n  (3, 2, 'B-2001', 'Canvas Tote Bag', 'Natural canvas'),\n  (4, 3, 'S-3001', 'A5 Notebook', NULL);",
+  "boundary": "INSERT INTO \"Categories\" (\"Id\", \"Title\") VALUES\n  (1, 'Kitchen'),\n  (2, 'Bags'),\n  (3, 'Stationery');\nINSERT INTO \"Products\" (\"Id\", \"CategoryId\", \"Sku\", \"Name\", \"Description\") VALUES\n  (1, 1, 'K-1010', 'Stainless Steel Insulated Travel Mug Deluxe Editio', 'Exactly fifty characters'),\n  (2, 1, 'K-1011', 'Pour Over Coffee Dripper Deluxe Edition Gift Pack', NULL),\n  (3, 2, 'B-2010', 'Mug', NULL),\n  (4, 3, 'S-3010', 'Recycled Paper Sketchbook Bundle Deluxe Edition Gi', 'Boundary again');",
+  "dirty": "INSERT INTO \"Categories\" (\"Id\", \"Title\") VALUES\n  (1, 'Kitchen'),\n  (2, 'Bags'),\n  (3, 'Stationery');\nINSERT INTO \"Products\" (\"Id\", \"CategoryId\", \"Sku\", \"Name\", \"Description\") VALUES\n  (1, 1, 'K-1020', 'Handmade Ceramic Coffee Mug with Bamboo Lid and Silicone Sleeve (Set of 2)', 'Imported from supplier feed'),\n  (2, 2, 'B-2020', 'Organic Cotton Reusable Grocery Bag, Foldable, Machine Washable, Large', NULL),\n  (3, 1, 'K-1021', 'Blue Mug', NULL),\n  (4, 3, 'S-3020', 'Premium Fountain Pen Gift Box Deluxe Edition Gift P', 'One over the limit');"
+ },
+ "notes_not_shown_to_the_assistant": "Most common string-length change; the dirty rows hold names longer than 50 (one only by a single character), so truncation or a failed ALTER is possible."
+}

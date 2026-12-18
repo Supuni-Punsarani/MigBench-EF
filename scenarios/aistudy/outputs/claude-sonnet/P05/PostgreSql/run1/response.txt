@@ -1,0 +1,39 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20260101000000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // PostgreSQL cannot implicitly convert text to numeric, so an explicit
+            // USING clause is required. Blank strings (the old C# default) become 0;
+            // any other non-numeric value will make the migration fail rather than
+            // silently losing data.
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""Shipments""
+                ALTER COLUMN ""WeightKg"" TYPE numeric
+                USING (
+                    CASE
+                        WHEN btrim(""WeightKg"") = '' THEN 0
+                        ELSE btrim(""WeightKg"")::numeric
+                    END
+                );");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""Shipments""
+                ALTER COLUMN ""WeightKg"" TYPE text
+                USING ""WeightKg""::text;");
+        }
+    }
+}
+```

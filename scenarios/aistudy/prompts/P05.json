@@ -1,0 +1,18 @@
+{
+ "id": "P05",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "data-type conversion",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Shipment\n{\n    public int Id { get; set; }\n    public string Reference { get; set; } = \"\";\n    public string Destination { get; set; } = \"\";\n    public string WeightKg { get; set; } = \"\";\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Shipment> Shipments => Set<Shipment>();\n}\n",
+ "request": "Change Shipment.WeightKg from string to decimal.",
+ "data": {
+  "clean": "INSERT INTO \"Shipments\" (\"Id\", \"Reference\", \"Destination\", \"WeightKg\") VALUES\n  (1, 'SH-0001', 'Colombo', '12.5'),\n  (2, 'SH-0002', 'Kandy', '3'),\n  (3, 'SH-0003', 'Galle', '150.25'),\n  (4, 'SH-0004', 'Jaffna', '0.75');",
+  "boundary": "INSERT INTO \"Shipments\" (\"Id\", \"Reference\", \"Destination\", \"WeightKg\") VALUES\n  (1, 'SH-0010', 'Colombo', '0'),\n  (2, 'SH-0011', 'Kandy', '0.01'),\n  (3, 'SH-0012', 'Galle', '999999999.99'),\n  (4, 'SH-0013', 'Jaffna', ' 7.5 ');",
+  "dirty": "INSERT INTO \"Shipments\" (\"Id\", \"Reference\", \"Destination\", \"WeightKg\") VALUES\n  (1, 'SH-0020', 'Colombo', '12.5'),\n  (2, 'SH-0021', 'Kandy', '12 kg'),\n  (3, 'SH-0022', 'Galle', 'N/A'),\n  (4, 'SH-0023', 'Jaffna', '1,250.5'),\n  (5, 'SH-0024', 'Matara', ''),\n  (6, 'SH-0025', 'Kandy', '3.14159');"
+ },
+ "notes_not_shown_to_the_assistant": "Free-text weight columns are a common legacy problem; dirty values include units, words, thousands separators, an empty string (silently 0 on some servers) and extra decimals."
+}

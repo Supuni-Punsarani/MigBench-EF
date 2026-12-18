@@ -1,0 +1,18 @@
+Here is the migration:
+
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Study;
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218000001_Change")]
+public partial class Change : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.RenameColumn(name: "Name", table: "Customers", newName: "FullName");
+    }
+    protected override void Down(MigrationBuilder migrationBuilder) { }
+}
+```

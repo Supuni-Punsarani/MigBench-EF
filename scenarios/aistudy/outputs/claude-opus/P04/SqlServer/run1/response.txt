@@ -1,0 +1,64 @@
+```csharp
+// Model change (AppDbContext):
+//
+// protected override void OnModelCreating(ModelBuilder modelBuilder)
+// {
+//     modelBuilder.Entity<Student>()
+//         .HasIndex(s => s.StudentNumber)
+//         .IsUnique();
+// }
+//
+// Note: StudentNumber is currently nvarchar(max), which SQL Server cannot index.
+// Once it is part of an index, EF Core maps it to nvarchar(450), so the migration
+// alters the column first. Because the column is nullable, EF Core creates a
+// filtered unique index (WHERE [StudentNumber] IS NOT NULL) so that multiple
+// students without a number are still allowed.
+// If existing rows contain duplicate non-null StudentNumber values, clean them up
+// before applying this migration, or CreateIndex will fail.
+
+#nullable disable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations;
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218000000_AddUniqueIndexOnStudentNumber")]
+public partial class AddUniqueIndexOnStudentNumber : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AlterColumn<string>(
+            name: "StudentNumber",
+            table: "Students",
+            type: "nvarchar(450)",
+            nullable: true,
+            oldClrType: typeof(string),
+            oldType: "nvarchar(max)",
+            oldNullable: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Students_StudentNumber",
+            table: "Students",
+            column: "StudentNumber",
+            unique: true,
+            filter: "[StudentNumber] IS NOT NULL");
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropIndex(
+            name: "IX_Students_StudentNumber",
+            table: "Students");
+
+        migrationBuilder.AlterColumn<string>(
+            name: "StudentNumber",
+            table: "Students",
+            type: "nvarchar(max)",
+            nullable: true,
+            oldClrType: typeof(string),
+            oldType: "nvarchar(450)",
+            oldNullable: true);
+    }
+}
+```

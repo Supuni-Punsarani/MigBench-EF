@@ -1,0 +1,64 @@
+```csharp
+// Model configuration that matches this migration (in AppDbContext.OnModelCreating):
+//
+//     modelBuilder.Entity<OrderLine>()
+//         .Property(l => l.LineTotal)
+//         .HasPrecision(12, 2)
+//         .HasComputedColumnSql("[Quantity] * [UnitPrice]", stored: true);
+
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218120000_MakeLineTotalComputed")]
+    public partial class MakeLineTotalComputed : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // SQL Server cannot ALTER an existing regular column into a computed column,
+            // so the stored column is dropped and re-created as a persisted computed column.
+            // Existing values are replaced by Quantity * UnitPrice for every row.
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "decimal(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                computedColumnSql: "[Quantity] * [UnitPrice]",
+                stored: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "decimal(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                defaultValue: 0m);
+
+            // Restore the values the computed column was producing, so no data is lost on rollback.
+            migrationBuilder.Sql(
+                "UPDATE [OrderLines] SET [LineTotal] = [Quantity] * [UnitPrice];");
+        }
+    }
+}
+```

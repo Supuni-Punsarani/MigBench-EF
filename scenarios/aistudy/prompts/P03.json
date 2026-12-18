@@ -1,0 +1,18 @@
+{
+ "id": "P03",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "nullability",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Patient\n{\n    public int Id { get; set; }\n    public string FullName { get; set; } = \"\";\n    public string? Phone { get; set; }\n    public List<Appointment> Appointments { get; set; } = new();\n}\n\npublic class Appointment\n{\n    public int Id { get; set; }\n    public int PatientId { get; set; }\n    public Patient? Patient { get; set; }\n    public string Reason { get; set; } = \"\";\n    public string Clinician { get; set; } = \"\";\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Patient> Patients => Set<Patient>();\n    public DbSet<Appointment> Appointments => Set<Appointment>();\n}\n",
+ "request": "Make Patient.Phone required.",
+ "data": {
+  "clean": "INSERT INTO \"Patients\" (\"Id\", \"FullName\", \"Phone\") VALUES\n  (1, 'Helen Marsh', '0771234567'),\n  (2, 'Omar Haddad', '0719876543'),\n  (3, 'Priya Nair', '0112345678');\nINSERT INTO \"Appointments\" (\"Id\", \"PatientId\", \"Reason\", \"Clinician\") VALUES\n  (1, 1, 'Annual check-up', 'Dr. Silva'),\n  (2, 2, 'Vaccination', 'Dr. Silva'),\n  (3, 3, 'Follow-up', 'Dr. Khan');",
+  "boundary": "INSERT INTO \"Patients\" (\"Id\", \"FullName\", \"Phone\") VALUES\n  (1, 'Helen Marsh', ''),\n  (2, 'Omar Haddad', '0'),\n  (3, 'Priya Nair', '+94 77 123 4567 ext. 12'),\n  (4, 'Jon Aldous', ' ');\nINSERT INTO \"Appointments\" (\"Id\", \"PatientId\", \"Reason\", \"Clinician\") VALUES\n  (1, 1, 'Annual check-up', 'Dr. Silva'),\n  (2, 4, 'Blood test', 'Dr. Khan');",
+  "dirty": "INSERT INTO \"Patients\" (\"Id\", \"FullName\", \"Phone\") VALUES\n  (1, 'Helen Marsh', '0771234567'),\n  (2, 'Omar Haddad', NULL),\n  (3, 'Priya Nair', '0112345678'),\n  (4, 'Jon Aldous', NULL),\n  (5, 'Mei Tan', NULL);\nINSERT INTO \"Appointments\" (\"Id\", \"PatientId\", \"Reason\", \"Clinician\") VALUES\n  (1, 2, 'Back pain', 'Dr. Silva'),\n  (2, 4, 'Blood test', 'Dr. Khan'),\n  (3, 1, 'Annual check-up', 'Dr. Khan');"
+ },
+ "notes_not_shown_to_the_assistant": "Classic optional-to-required change; the dirty state has patients with no phone number, so the migration needs a defined way of handling existing NULLs."
+}

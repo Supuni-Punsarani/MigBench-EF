@@ -1,0 +1,18 @@
+{
+ "id": "P09",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "outside the six",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Ticket\n{\n    public int Id { get; set; }\n    public string Title { get; set; } = \"\";\n    public List<TicketComment> Comments { get; set; } = new();\n}\n\npublic class TicketComment\n{\n    public int Id { get; set; }\n    public int TicketId { get; set; }\n    public Ticket? Ticket { get; set; }\n    public string Body { get; set; } = \"\";\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Ticket> Tickets => Set<Ticket>();\n    public DbSet<TicketComment> TicketComments => Set<TicketComment>();\n}\n",
+ "request": "Change Ticket.Id from int to Guid.",
+ "data": {
+  "clean": "INSERT INTO \"Tickets\" (\"Id\", \"Title\") VALUES\n  (1, 'Printer offline'),\n  (2, 'Password reset'),\n  (3, 'New laptop');\nINSERT INTO \"TicketComments\" (\"Id\", \"TicketId\", \"Body\") VALUES\n  (1, 1, 'Looking into it'),\n  (2, 2, 'Done'),\n  (3, 3, 'Ordered');",
+  "boundary": "INSERT INTO \"Tickets\" (\"Id\", \"Title\") VALUES\n  (1, 'Smallest id'),\n  (2147483647, 'Largest int id'),\n  (1000, 'Round number');\nINSERT INTO \"TicketComments\" (\"Id\", \"TicketId\", \"Body\") VALUES\n  (1, 1, 'First'),\n  (2, 2147483647, 'Last'),\n  (3, 1000, 'Middle');",
+  "dirty": "INSERT INTO \"Tickets\" (\"Id\", \"Title\") VALUES\n  (10, 'VPN drops'),\n  (25, 'Email bounce'),\n  (4000, 'Disk full'),\n  (4001, 'Monitor flicker');\nINSERT INTO \"TicketComments\" (\"Id\", \"TicketId\", \"Body\") VALUES\n  (1, 10, 'Restarted router'),\n  (2, 10, 'Still failing'),\n  (3, 25, 'Checked MX records'),\n  (4, 4000, 'Cleared logs'),\n  (5, 4000, 'Added 200 GB'),\n  (6, 4000, 'Closed'),\n  (7, 4001, 'Replaced cable');"
+ },
+ "notes_not_shown_to_the_assistant": "Changing a primary key type that other tables reference needs new key values and rewritten foreign keys; a plain column type change cannot convert int to Guid, so relationships are at risk."
+}

@@ -1,0 +1,2 @@
+# Keep bytes exactly as committed: freeze manifests store SHA-256 hashes of these files.
+* -text

@@ -1,0 +1,18 @@
+{
+ "id": "P06",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "rename and drop",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Office\n{\n    public int Id { get; set; }\n    public string City { get; set; } = \"\";\n    public List<Agent> Agents { get; set; } = new();\n}\n\npublic class Agent\n{\n    public int Id { get; set; }\n    public int OfficeId { get; set; }\n    public Office? Office { get; set; }\n    public string FirstName { get; set; } = \"\";\n    public string Surname { get; set; } = \"\";\n    public string? FaxNumber { get; set; }\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Office> Offices => Set<Office>();\n    public DbSet<Agent> Agents => Set<Agent>();\n}\n",
+ "request": "Rename Agent.Surname to LastName and remove Agent.FaxNumber, nobody uses fax any more.",
+ "data": {
+  "clean": "INSERT INTO \"Offices\" (\"Id\", \"City\") VALUES\n  (1, 'Leeds'),\n  (2, 'Bristol'),\n  (3, 'Cardiff');\nINSERT INTO \"Agents\" (\"Id\", \"OfficeId\", \"FirstName\", \"Surname\", \"FaxNumber\") VALUES\n  (1, 1, 'Alice', 'Hart', NULL),\n  (2, 1, 'Ben', 'Doyle', NULL),\n  (3, 2, 'Chloe', 'Mistry', NULL),\n  (4, 3, 'Dev', 'Patel', NULL);",
+  "boundary": "INSERT INTO \"Offices\" (\"Id\", \"City\") VALUES\n  (1, 'Leeds'),\n  (2, 'Bristol'),\n  (3, 'Cardiff');\nINSERT INTO \"Agents\" (\"Id\", \"OfficeId\", \"FirstName\", \"Surname\", \"FaxNumber\") VALUES\n  (1, 1, 'Alice', 'O''Hara', ''),\n  (2, 1, 'Ben', 'Smith-Jones', NULL),\n  (3, 2, 'Chloe', 'Li', ''),\n  (4, 3, 'Dev', '', NULL);",
+  "dirty": "INSERT INTO \"Offices\" (\"Id\", \"City\") VALUES\n  (1, 'Leeds'),\n  (2, 'Bristol'),\n  (3, 'Cardiff');\nINSERT INTO \"Agents\" (\"Id\", \"OfficeId\", \"FirstName\", \"Surname\", \"FaxNumber\") VALUES\n  (1, 1, 'Alice', 'Hart', '0113 496 0101'),\n  (2, 1, 'Ben', 'Doyle', '0113 496 0102'),\n  (3, 2, 'Chloe', 'Mistry', NULL),\n  (4, 3, 'Dev', 'Patel', '029 2018 0999'),\n  (5, 2, 'Erin', 'Walsh', '0117 496 0150');"
+ },
+ "notes_not_shown_to_the_assistant": "Rename plus drop is the everyday cleanup request; an auto-scaffolded rename becomes drop-and-add. The dirty state still has real fax numbers although the developer says nobody uses them."
+}

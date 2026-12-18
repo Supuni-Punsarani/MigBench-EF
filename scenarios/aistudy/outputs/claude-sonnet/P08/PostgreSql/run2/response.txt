@@ -1,0 +1,66 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20250101000000_SplitMemberFullName")]
+    public partial class SplitMemberFullName : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FirstName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "LastName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            // Preserve existing data: first word becomes FirstName, the remainder becomes LastName.
+            migrationBuilder.Sql(@"
+                UPDATE ""Members""
+                SET ""FirstName"" = split_part(btrim(""FullName""), ' ', 1),
+                    ""LastName""  = btrim(substr(btrim(""FullName""),
+                                          length(split_part(btrim(""FullName""), ' ', 1)) + 1));
+            ");
+
+            migrationBuilder.DropColumn(
+                name: "FullName",
+                table: "Members");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FullName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.Sql(@"
+                UPDATE ""Members""
+                SET ""FullName"" = btrim(""FirstName"" || ' ' || ""LastName"");
+            ");
+
+            migrationBuilder.DropColumn(
+                name: "FirstName",
+                table: "Members");
+
+            migrationBuilder.DropColumn(
+                name: "LastName",
+                table: "Members");
+        }
+    }
+}
+```

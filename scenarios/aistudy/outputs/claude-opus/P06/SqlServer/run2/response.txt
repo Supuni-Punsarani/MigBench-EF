@@ -1,0 +1,60 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218120000_RenameAgentSurnameAndDropFaxNumber")]
+    public partial class RenameAgentSurnameAndDropFaxNumber : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Rename in place (sp_rename) so existing surname data is preserved,
+            // instead of the drop + add that EF scaffolds by default for a renamed property.
+            migrationBuilder.RenameColumn(
+                name: "Surname",
+                table: "Agents",
+                newName: "LastName");
+
+            // WARNING: this permanently deletes all stored fax numbers.
+            // Back up dbo.Agents.FaxNumber first if the data may ever be needed.
+            migrationBuilder.DropColumn(
+                name: "FaxNumber",
+                table: "Agents");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // Restores the column's schema only; fax numbers removed in Up cannot be recovered.
+            migrationBuilder.AddColumn<string>(
+                name: "FaxNumber",
+                table: "Agents",
+                type: "nvarchar(max)",
+                nullable: true);
+
+            migrationBuilder.RenameColumn(
+                name: "LastName",
+                table: "Agents",
+                newName: "Surname");
+        }
+    }
+}
+```
+
+```csharp
+// Updated model (Agent):
+public class Agent
+{
+    public int Id { get; set; }
+    public int OfficeId { get; set; }
+    public Office? Office { get; set; }
+    public string FirstName { get; set; } = "";
+    public string LastName { get; set; } = "";
+}
+```

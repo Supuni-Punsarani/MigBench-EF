@@ -1,0 +1,18 @@
+{
+ "id": "P08",
+ "author": "AI session (Claude) that had not seen the checking tool, 2026-12-18",
+ "written_on": "2026-12-18",
+ "family": "outside the six",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "#nullable enable\nusing Microsoft.EntityFrameworkCore;\n\nnamespace Study;\n\npublic class Member\n{\n    public int Id { get; set; }\n    public string FullName { get; set; } = \"\";\n    public string Email { get; set; } = \"\";\n    public List<Loan> Loans { get; set; } = new();\n}\n\npublic class Loan\n{\n    public int Id { get; set; }\n    public int MemberId { get; set; }\n    public Member? Member { get; set; }\n    public string BookTitle { get; set; } = \"\";\n}\n\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n\n    public DbSet<Member> Members => Set<Member>();\n    public DbSet<Loan> Loans => Set<Loan>();\n}\n",
+ "request": "Split Member.FullName into FirstName and LastName.",
+ "data": {
+  "clean": "INSERT INTO \"Members\" (\"Id\", \"FullName\", \"Email\") VALUES\n  (1, 'Ann Lee', 'ann@example.com'),\n  (2, 'Bob Smith', 'bob@example.com'),\n  (3, 'Carol Jones', 'carol@example.com');\nINSERT INTO \"Loans\" (\"Id\", \"MemberId\", \"BookTitle\") VALUES\n  (1, 1, 'Dune'),\n  (2, 2, 'Emma'),\n  (3, 3, 'Ulysses');",
+  "boundary": "INSERT INTO \"Members\" (\"Id\", \"FullName\", \"Email\") VALUES\n  (1, 'Madonna', 'madonna@example.com'),\n  (2, 'Jean-Luc Picard', 'jl@example.com'),\n  (3, 'A B', 'ab@example.com'),\n  (4, 'Ann  Lee', 'ann2@example.com');\nINSERT INTO \"Loans\" (\"Id\", \"MemberId\", \"BookTitle\") VALUES\n  (1, 1, 'Dune'),\n  (2, 3, 'Emma');",
+  "dirty": "INSERT INTO \"Members\" (\"Id\", \"FullName\", \"Email\") VALUES\n  (1, 'Mary Ann van der Berg', 'mary@example.com'),\n  (2, 'Smith, John', 'john@example.com'),\n  (3, 'Dr. Priya Raman Iyer', 'priya@example.com'),\n  (4, '  Cher ', 'cher@example.com'),\n  (5, 'Sean O''Neil', 'sean@example.com');\nINSERT INTO \"Loans\" (\"Id\", \"MemberId\", \"BookTitle\") VALUES\n  (1, 1, 'Dune'),\n  (2, 2, 'Emma'),\n  (3, 3, 'Ulysses'),\n  (4, 5, 'Persuasion');"
+ },
+ "notes_not_shown_to_the_assistant": "Column split needs a data backfill by parsing text; single-word, comma-ordered and multi-part names show whether the assistant fills the new columns or leaves them empty."
+}

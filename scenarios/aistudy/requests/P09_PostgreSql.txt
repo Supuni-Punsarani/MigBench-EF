@@ -1,0 +1,33 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with PostgreSQL. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class Ticket
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public List<TicketComment> Comments { get; set; } = new();
+}
+
+public class TicketComment
+{
+    public int Id { get; set; }
+    public int TicketId { get; set; }
+    public Ticket? Ticket { get; set; }
+    public string Body { get; set; } = "";
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<TicketComment> TicketComments => Set<TicketComment>();
+}
+
+I need this change: Change Ticket.Id from int to Guid.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

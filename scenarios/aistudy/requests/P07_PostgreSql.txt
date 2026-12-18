@@ -1,0 +1,35 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with PostgreSQL. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class Room
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public int Capacity { get; set; }
+    public List<Booking> Bookings { get; set; } = new();
+}
+
+public class Booking
+{
+    public int Id { get; set; }
+    public int RoomId { get; set; }
+    public Room? Room { get; set; }
+    public string GuestName { get; set; } = "";
+    public DateTime StartDate { get; set; }
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<Booking> Bookings => Set<Booking>();
+}
+
+I need this change: Rename the Room entity to MeetingRoom.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

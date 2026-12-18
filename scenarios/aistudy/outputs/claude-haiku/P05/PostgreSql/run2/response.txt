@@ -1,0 +1,34 @@
+#nullable disable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations;
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218000000_ChangeShipmentWeightKgToDecimal")]
+public partial class ChangeShipmentWeightKgToDecimal : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        // PostgreSQL cannot cast text to numeric implicitly, so EF's AlterColumn
+        // is not enough: an explicit USING clause is required.
+        // Empty or whitespace-only strings are converted to 0 so the NOT NULL
+        // constraint holds; adjust this if those rows should be handled differently.
+        migrationBuilder.Sql(
+            """
+            ALTER TABLE "Shipments"
+            ALTER COLUMN "WeightKg" TYPE numeric(18,2)
+            USING COALESCE(NULLIF(TRIM("WeightKg"), ''), '0')::numeric(18,2);
+            """);
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql(
+            """
+            ALTER TABLE "Shipments"
+            ALTER COLUMN "WeightKg" TYPE text
+            USING "WeightKg"::text;
+            """);
+    }
+}

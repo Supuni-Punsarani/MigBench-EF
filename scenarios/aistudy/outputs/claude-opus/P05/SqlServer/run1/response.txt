@@ -1,0 +1,70 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // 1. Add the new decimal column alongside the existing string column.
+            migrationBuilder.AddColumn<decimal>(
+                name: "WeightKg_New",
+                table: "Shipments",
+                type: "decimal(18,2)",
+                nullable: false,
+                defaultValue: 0m);
+
+            // 2. Copy the data across. TRY_CONVERT returns NULL for empty or
+            //    non-numeric strings instead of failing the migration; those rows get 0.
+            migrationBuilder.Sql(@"
+UPDATE [Shipments]
+SET [WeightKg_New] = COALESCE(TRY_CONVERT(decimal(18,2), LTRIM(RTRIM([WeightKg]))), 0);");
+
+            // 3. Drop the old string column and rename the new one into its place.
+            migrationBuilder.DropColumn(
+                name: "WeightKg",
+                table: "Shipments");
+
+            migrationBuilder.RenameColumn(
+                name: "WeightKg_New",
+                table: "Shipments",
+                newName: "WeightKg");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // 1. Add a string column to hold the values again.
+            migrationBuilder.AddColumn<string>(
+                name: "WeightKg_Old",
+                table: "Shipments",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            // 2. Copy the decimal values back as text.
+            migrationBuilder.Sql(@"
+UPDATE [Shipments]
+SET [WeightKg_Old] = CONVERT(nvarchar(max), [WeightKg]);");
+
+            // 3. Drop the decimal column and rename the string column back.
+            migrationBuilder.DropColumn(
+                name: "WeightKg",
+                table: "Shipments");
+
+            migrationBuilder.RenameColumn(
+                name: "WeightKg_Old",
+                table: "Shipments",
+                newName: "WeightKg");
+        }
+    }
+}
+```

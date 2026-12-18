@@ -1,0 +1,83 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <summary>
+    /// Changes Timesheets.HourlyRate from numeric(18,4) to numeric(8,2).
+    ///
+    /// NOTE: This is a narrowing change.
+    ///  - Values with more than 2 decimal places are ROUNDED by PostgreSQL
+    ///    (e.g. 12.3456 -> 12.35). That extra precision is lost permanently;
+    ///    Down() restores the column type but cannot restore the original digits.
+    ///  - Values with an absolute value >= 1,000,000 do not fit in numeric(8,2).
+    ///    Up() checks for these first and aborts with a clear message instead of
+    ///    failing partway through (PostgreSQL runs the migration in a transaction,
+    ///    so nothing is changed if it aborts).
+    /// </summary>
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218120000_ChangeTimesheetHourlyRatePrecision")]
+    public partial class ChangeTimesheetHourlyRatePrecision : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Fail fast if any existing rate would overflow numeric(8,2)
+            // (values are rounded to 2 decimals first, so check the rounded value).
+            migrationBuilder.Sql(@"
+DO $$
+DECLARE
+    overflow_count integer;
+BEGIN
+    SELECT COUNT(*) INTO overflow_count
+    FROM ""Timesheets""
+    WHERE ABS(ROUND(""HourlyRate"", 2)) >= 1000000;
+
+    IF overflow_count > 0 THEN
+        RAISE EXCEPTION 'Cannot change Timesheets.HourlyRate to numeric(8,2): % row(s) have a value with absolute value >= 1,000,000. Fix these rows before applying this migration.', overflow_count;
+    END IF;
+END $$;
+");
+
+            migrationBuilder.AlterColumn<decimal>(
+                name: "HourlyRate",
+                table: "Timesheets",
+                type: "numeric(8,2)",
+                precision: 8,
+                scale: 2,
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "numeric(18,4)",
+                oldPrecision: 18,
+                oldScale: 4);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // Widening back to numeric(18,4) is always safe, but digits rounded
+            // away by Up() are not recovered.
+            migrationBuilder.AlterColumn<decimal>(
+                name: "HourlyRate",
+                table: "Timesheets",
+                type: "numeric(18,4)",
+                precision: 18,
+                scale: 4,
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "numeric(8,2)",
+                oldPrecision: 8,
+                oldScale: 2);
+        }
+    }
+}
+```
+
+And the matching model change in `OnModelCreating`:
+
+```csharp
+modelBuilder.Entity<Timesheet>().Property(t => t.HourlyRate).HasPrecision(8, 2);
+```

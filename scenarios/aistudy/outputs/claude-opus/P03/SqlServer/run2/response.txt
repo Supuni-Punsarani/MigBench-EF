@@ -1,0 +1,54 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_MakePatientPhoneRequired")]
+    public partial class MakePatientPhoneRequired : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Existing patients may have no phone number. SQL Server cannot make the
+            // column NOT NULL while NULLs exist, so backfill them first.
+            // NOTE: '' is a placeholder, not a real phone number. If your business rules
+            // need a real value, replace this UPDATE with your own backfill (or clean the
+            // data up before deploying) so these rows can be found and fixed later.
+            migrationBuilder.Sql(
+                "UPDATE [Patients] SET [Phone] = N'' WHERE [Phone] IS NULL;");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "",
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)",
+                oldNullable: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<string>(
+                name: "Phone",
+                table: "Patients",
+                type: "nvarchar(max)",
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+
+            // Restore the NULLs that Up replaced with the '' placeholder.
+            // (Any phone that was genuinely saved as '' after Up ran will also become NULL.)
+            migrationBuilder.Sql(
+                "UPDATE [Patients] SET [Phone] = NULL WHERE [Phone] = N'';");
+        }
+    }
+}
+```

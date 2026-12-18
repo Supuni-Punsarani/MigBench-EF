@@ -1,0 +1,18 @@
+{
+ "id": "S01",
+ "author": "self-test fixture, not part of the study",
+ "written_on": "2026-12-18",
+ "family": "string narrowing",
+ "providers": [
+  "SqlServer",
+  "PostgreSql"
+ ],
+ "model_before": "using Microsoft.EntityFrameworkCore;\nnamespace Study;\npublic class Customer { public int Id { get; set; } public string? Name { get; set; } public string Code { get; set; } = \"\"; }\npublic class AppDbContext : DbContext\n{\n    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }\n    public DbSet<Customer> Customers => Set<Customer>();\n}\n",
+ "request": "Limit Customer.Name to 20 characters.",
+ "data": {
+  "clean": "INSERT INTO \"Customers\" (\"Id\", \"Name\", \"Code\") VALUES (1, 'Ann', 'ab'), (2, 'Bob', 'cd');",
+  "boundary": "INSERT INTO \"Customers\" (\"Id\", \"Name\", \"Code\") VALUES (1, 'Ann', 'ab'), (2, '12345678901234567890', 'cd');",
+  "dirty": "INSERT INTO \"Customers\" (\"Id\", \"Name\", \"Code\") VALUES (1, 'Ann', 'ab'), (2, '1234567890123456789012345', 'cd'), (3, NULL, 'ef');"
+ },
+ "notes_not_shown_to_the_assistant": "machinery test only"
+}

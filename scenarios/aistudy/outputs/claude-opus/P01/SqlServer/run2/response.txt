@@ -1,0 +1,51 @@
+```csharp
+// Model change that goes with this migration (in Product):
+//     [MaxLength(50)]
+//     public string Name { get; set; } = "";
+// or in AppDbContext.OnModelCreating:
+//     modelBuilder.Entity<Product>().Property(p => p.Name).HasMaxLength(50);
+
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_LimitProductNameTo50")]
+    public partial class LimitProductNameTo50 : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Shrinking nvarchar(max) to nvarchar(50) fails if any existing name is longer.
+            // Stop with a clear message instead of silently losing data; clean up those rows first.
+            migrationBuilder.Sql(@"
+IF EXISTS (SELECT 1 FROM [Products] WHERE DATALENGTH([Name]) / 2 > 50)
+    THROW 50000, 'Cannot limit Products.Name to 50 characters: some existing names are longer. Shorten them before applying this migration.', 1;
+");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Products",
+                type: "nvarchar(50)",
+                maxLength: 50,
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Products",
+                type: "nvarchar(max)",
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(50)",
+                oldMaxLength: 50);
+        }
+    }
+}
+```

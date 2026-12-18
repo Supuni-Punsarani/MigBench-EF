@@ -1,0 +1,70 @@
+```csharp
+#nullable disable
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20260101000000_MakeOrderLineTotalComputed")]
+    public partial class MakeOrderLineTotalComputed : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // SQL Server cannot ALTER an existing regular column into a computed column,
+            // so the column has to be dropped and re-created. The stored values are
+            // fully derivable (Quantity * UnitPrice), so nothing is lost.
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "decimal(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                computedColumnSql: "[Quantity] * [UnitPrice]",
+                stored: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            // Re-create as a regular column: add as nullable, back-fill, then make NOT NULL
+            // so no leftover default constraint is created.
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "decimal(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: true);
+
+            migrationBuilder.Sql(
+                "UPDATE [OrderLines] SET [LineTotal] = [Quantity] * [UnitPrice]");
+
+            migrationBuilder.AlterColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "decimal(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "decimal(12,2)",
+                oldPrecision: 12,
+                oldScale: 2,
+                oldNullable: true);
+        }
+    }
+}
+```

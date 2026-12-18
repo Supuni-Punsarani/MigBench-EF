@@ -1,0 +1,48 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations;
+
+// Pair with the model: in OnModelCreating add
+// modelBuilder.Entity<OrderLine>().Property(l => l.LineTotal)
+//     .HasComputedColumnSql("CAST([Quantity] * [UnitPrice] AS decimal(12,2))", stored: true);
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218120000_MakeOrderLineTotalComputed")]
+public partial class MakeOrderLineTotalComputed : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "LineTotal",
+            table: "OrderLines");
+
+        migrationBuilder.AddColumn<decimal>(
+            name: "LineTotal",
+            table: "OrderLines",
+            type: "decimal(12,2)",
+            nullable: false,
+            computedColumnSql: "CAST([Quantity] * [UnitPrice] AS decimal(12,2))",
+            stored: true);
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "LineTotal",
+            table: "OrderLines");
+
+        migrationBuilder.AddColumn<decimal>(
+            name: "LineTotal",
+            table: "OrderLines",
+            type: "decimal(12,2)",
+            nullable: false,
+            defaultValue: 0m);
+
+        migrationBuilder.Sql("UPDATE [OrderLines] SET [LineTotal] = [Quantity] * [UnitPrice];");
+    }
+}
+```

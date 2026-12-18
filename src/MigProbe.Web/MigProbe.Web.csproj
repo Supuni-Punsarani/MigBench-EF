@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only for building a connection string from the form and testing it. Same versions as the checker. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.7" />
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Built together with this app, never referenced as code: the app starts it as a separate program. -->
+    <ProjectReference Include="..\MigProbe.Eval\MigProbe.Eval.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\MigProbe.Live\MigProbe.Live.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

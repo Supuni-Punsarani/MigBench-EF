@@ -1,0 +1,35 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with PostgreSQL. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class Category
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public List<Product> Products { get; set; } = new();
+}
+
+public class Product
+{
+    public int Id { get; set; }
+    public int CategoryId { get; set; }
+    public Category? Category { get; set; }
+    public string Sku { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+}
+
+I need this change: Limit Product.Name to 50 characters.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

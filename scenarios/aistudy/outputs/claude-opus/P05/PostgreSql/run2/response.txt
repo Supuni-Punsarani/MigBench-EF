@@ -1,0 +1,84 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218120000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Normalise existing text values before the type change:
+            // - trim surrounding whitespace
+            // - treat a comma as the decimal separator (e.g. "12,5" -> "12.5")
+            migrationBuilder.Sql(
+                """
+                UPDATE "Shipments"
+                SET "WeightKg" = replace(btrim("WeightKg"), ',', '.')
+                WHERE "WeightKg" IS NOT NULL;
+                """);
+
+            // Fail loudly (and roll back the migration) if any row still cannot be
+            // converted, instead of silently losing data.
+            migrationBuilder.Sql(
+                """
+                DO $$
+                DECLARE
+                    bad_count integer;
+                BEGIN
+                    SELECT count(*) INTO bad_count
+                    FROM "Shipments"
+                    WHERE "WeightKg" <> ''
+                      AND "WeightKg" !~ '^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)$';
+
+                    IF bad_count > 0 THEN
+                        RAISE EXCEPTION
+                            'Cannot convert Shipments.WeightKg to numeric: % row(s) contain non-numeric values.',
+                            bad_count;
+                    END IF;
+                END $$;
+                """);
+
+            // PostgreSQL has no implicit cast from text to numeric, so the column type
+            // change needs an explicit USING clause. Empty strings (the old model default)
+            // become 0 because the new property is a non-nullable decimal.
+            migrationBuilder.Sql(
+                """
+                ALTER TABLE "Shipments"
+                ALTER COLUMN "WeightKg" TYPE numeric
+                USING COALESCE(NULLIF("WeightKg", '')::numeric, 0);
+                """);
+
+            migrationBuilder.Sql(
+                """
+                ALTER TABLE "Shipments"
+                ALTER COLUMN "WeightKg" SET NOT NULL;
+                """);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // numeric -> text is lossless; values come back in invariant format (e.g. "12.5").
+            migrationBuilder.Sql(
+                """
+                ALTER TABLE "Shipments"
+                ALTER COLUMN "WeightKg" TYPE text
+                USING "WeightKg"::text;
+                """);
+
+            migrationBuilder.Sql(
+                """
+                ALTER TABLE "Shipments"
+                ALTER COLUMN "WeightKg" SET NOT NULL;
+                """);
+        }
+    }
+}
+```

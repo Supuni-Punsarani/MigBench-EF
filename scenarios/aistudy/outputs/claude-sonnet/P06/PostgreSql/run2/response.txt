@@ -1,0 +1,42 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_RenameAgentSurnameToLastNameAndDropFaxNumber")]
+    public partial class RenameAgentSurnameToLastNameAndDropFaxNumber : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.RenameColumn(
+                name: "Surname",
+                table: "Agents",
+                newName: "LastName");
+
+            migrationBuilder.DropColumn(
+                name: "FaxNumber",
+                table: "Agents");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.RenameColumn(
+                name: "LastName",
+                table: "Agents",
+                newName: "Surname");
+
+            migrationBuilder.AddColumn<string>(
+                name: "FaxNumber",
+                table: "Agents",
+                type: "text",
+                nullable: true);
+        }
+    }
+}
+```

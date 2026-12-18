@@ -1,0 +1,199 @@
+```csharp
+#nullable disable
+using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20260101000000_TicketIdToGuid")]
+    public partial class TicketIdToGuid : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // An int identity column cannot be altered to uniqueidentifier in place,
+            // so a new Guid key is added, populated, and swapped in. Existing rows
+            // and the Ticket/TicketComment relationships are preserved.
+
+            migrationBuilder.DropForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets");
+
+            // New Guid key for Tickets (one distinct value per existing row).
+            migrationBuilder.AddColumn<Guid>(
+                name: "NewId",
+                table: "Tickets",
+                type: "uniqueidentifier",
+                nullable: true);
+
+            migrationBuilder.Sql("UPDATE [Tickets] SET [NewId] = NEWID();");
+
+            // New Guid foreign key for TicketComments, mapped through the old int key.
+            migrationBuilder.AddColumn<Guid>(
+                name: "NewTicketId",
+                table: "TicketComments",
+                type: "uniqueidentifier",
+                nullable: true);
+
+            migrationBuilder.Sql(@"
+UPDATE c
+SET c.[NewTicketId] = t.[NewId]
+FROM [TicketComments] AS c
+INNER JOIN [Tickets] AS t ON c.[TicketId] = t.[Id];");
+
+            // Remove the old int columns.
+            migrationBuilder.DropColumn(
+                name: "TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "Id",
+                table: "Tickets");
+
+            // Put the new columns in place under the original names.
+            migrationBuilder.RenameColumn(
+                name: "NewId",
+                table: "Tickets",
+                newName: "Id");
+
+            migrationBuilder.RenameColumn(
+                name: "NewTicketId",
+                table: "TicketComments",
+                newName: "TicketId");
+
+            migrationBuilder.AlterColumn<Guid>(
+                name: "Id",
+                table: "Tickets",
+                type: "uniqueidentifier",
+                nullable: false,
+                oldClrType: typeof(Guid),
+                oldType: "uniqueidentifier",
+                oldNullable: true);
+
+            migrationBuilder.AlterColumn<Guid>(
+                name: "TicketId",
+                table: "TicketComments",
+                type: "uniqueidentifier",
+                nullable: false,
+                oldClrType: typeof(Guid),
+                oldType: "uniqueidentifier",
+                oldNullable: true);
+
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets",
+                column: "Id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments",
+                column: "TicketId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments",
+                column: "TicketId",
+                principalTable: "Tickets",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // Reverts to an int identity key. The original int values cannot be
+            // recovered from Guids, so new sequential ids are generated and the
+            // comment relationships are preserved.
+
+            migrationBuilder.DropForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets");
+
+            // Adding an identity column assigns a value to every existing row.
+            migrationBuilder.AddColumn<int>(
+                name: "OldId",
+                table: "Tickets",
+                type: "int",
+                nullable: false,
+                defaultValue: 0)
+                .Annotation("SqlServer:Identity", "1, 1");
+
+            migrationBuilder.AddColumn<int>(
+                name: "OldTicketId",
+                table: "TicketComments",
+                type: "int",
+                nullable: true);
+
+            migrationBuilder.Sql(@"
+UPDATE c
+SET c.[OldTicketId] = t.[OldId]
+FROM [TicketComments] AS c
+INNER JOIN [Tickets] AS t ON c.[TicketId] = t.[Id];");
+
+            migrationBuilder.DropColumn(
+                name: "TicketId",
+                table: "TicketComments");
+
+            migrationBuilder.DropColumn(
+                name: "Id",
+                table: "Tickets");
+
+            migrationBuilder.RenameColumn(
+                name: "OldId",
+                table: "Tickets",
+                newName: "Id");
+
+            migrationBuilder.RenameColumn(
+                name: "OldTicketId",
+                table: "TicketComments",
+                newName: "TicketId");
+
+            migrationBuilder.AlterColumn<int>(
+                name: "TicketId",
+                table: "TicketComments",
+                type: "int",
+                nullable: false,
+                oldClrType: typeof(int),
+                oldType: "int",
+                oldNullable: true);
+
+            migrationBuilder.AddPrimaryKey(
+                name: "PK_Tickets",
+                table: "Tickets",
+                column: "Id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TicketComments_TicketId",
+                table: "TicketComments",
+                column: "TicketId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_TicketComments_Tickets_TicketId",
+                table: "TicketComments",
+                column: "TicketId",
+                principalTable: "Tickets",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+    }
+}
+```

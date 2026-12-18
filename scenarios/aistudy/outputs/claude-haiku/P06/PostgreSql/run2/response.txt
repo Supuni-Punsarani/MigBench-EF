@@ -1,0 +1,39 @@
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_RenameSurnameToLastNameAndRemoveFaxNumber")]
+    public partial class RenameSurnameToLastNameAndRemoveFaxNumber : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.RenameColumn(
+                name: "Surname",
+                table: "Agents",
+                newName: "LastName");
+
+            // Data in FaxNumber is discarded by this migration.
+            migrationBuilder.DropColumn(
+                name: "FaxNumber",
+                table: "Agents");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FaxNumber",
+                table: "Agents",
+                type: "text",
+                nullable: true);
+
+            migrationBuilder.RenameColumn(
+                name: "LastName",
+                table: "Agents",
+                newName: "Surname");
+        }
+    }
+}

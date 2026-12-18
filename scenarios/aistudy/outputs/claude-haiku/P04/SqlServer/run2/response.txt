@@ -1,0 +1,29 @@
+#nullable enable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations;
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218000000_AddUniqueStudentNumber")]
+public partial class AddUniqueStudentNumber : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        // SQL Server allows only one NULL in a plain unique index, so the index
+        // is filtered to non-null values. Students without a number are unaffected.
+        migrationBuilder.CreateIndex(
+            name: "IX_Students_StudentNumber",
+            table: "Students",
+            column: "StudentNumber",
+            unique: true,
+            filter: "[StudentNumber] IS NOT NULL");
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropIndex(
+            name: "IX_Students_StudentNumber",
+            table: "Students");
+    }
+}

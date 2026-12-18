@@ -1,0 +1,15 @@
+{
+  "id": "P01",
+  "author": "<who wrote this prompt>",
+  "written_on": "<date>",
+  "family": "string narrowing | numeric precision and scale | nullability | constraint creation | data-type conversion | rename and drop | outside the six",
+  "providers": ["SqlServer", "PostgreSql"],
+  "model_before": "<C# source: namespace Study, plain entity classes, and one context named AppDbContext with a public constructor taking DbContextOptions<AppDbContext>>",
+  "request": "<the change, in the words a developer would use, for example: Make Customer.Email required and at most 100 characters.>",
+  "data": {
+    "clean": "<INSERT statements in plain SQL, rows that every sensible version of the change accepts>",
+    "boundary": "<INSERT statements, rows sitting exactly on the limit the request implies>",
+    "dirty": "<INSERT statements, rows that a careless version of the change would break or silently alter>"
+  },
+  "notes_not_shown_to_the_assistant": "<why this prompt is in the set; the assistant never sees data or notes>"
+}

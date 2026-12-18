@@ -1,0 +1,78 @@
+```csharp
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20260101000000_SplitMemberFullName")]
+    public partial class SplitMemberFullName : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FirstName",
+                table: "Members",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "LastName",
+                table: "Members",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            // Preserve existing data: first token becomes FirstName, the remainder becomes LastName.
+            migrationBuilder.Sql(@"
+UPDATE [Members]
+SET [FirstName] = CASE
+        WHEN CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) > 0
+            THEN LEFT(LTRIM(RTRIM([FullName])), CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) - 1)
+        ELSE LTRIM(RTRIM([FullName]))
+    END,
+    [LastName] = CASE
+        WHEN CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) > 0
+            THEN LTRIM(SUBSTRING(LTRIM(RTRIM([FullName])),
+                                 CHARINDEX(N' ', LTRIM(RTRIM([FullName]))) + 1,
+                                 LEN(LTRIM(RTRIM([FullName])))))
+        ELSE N''
+    END;");
+
+            migrationBuilder.DropColumn(
+                name: "FullName",
+                table: "Members");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FullName",
+                table: "Members",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.Sql(@"
+UPDATE [Members]
+SET [FullName] = LTRIM(RTRIM(
+        CASE
+            WHEN LEN([LastName]) = 0 THEN [FirstName]
+            WHEN LEN([FirstName]) = 0 THEN [LastName]
+            ELSE [FirstName] + N' ' + [LastName]
+        END));");
+
+            migrationBuilder.DropColumn(
+                name: "FirstName",
+                table: "Members");
+
+            migrationBuilder.DropColumn(
+                name: "LastName",
+                table: "Members");
+        }
+    }
+}
+```

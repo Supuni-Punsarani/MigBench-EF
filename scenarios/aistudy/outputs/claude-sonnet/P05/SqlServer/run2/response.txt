@@ -1,0 +1,62 @@
+```csharp
+using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Study;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20250101000000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // A direct ALTER COLUMN from nvarchar(max) to decimal fails on SQL Server
+            // if any existing row holds text that cannot be converted (for example '' or '12 kg').
+            // So: add a new column, copy the data with TRY_CONVERT, drop the old column,
+            // then rename the new one into place.
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "WeightKg_New",
+                table: "Shipments",
+                type: "decimal(18,3)",
+                nullable: false,
+                defaultValue: 0m);
+
+            // Values that cannot be parsed (empty, null-like, free text) become 0.
+            // Review these rows after migrating if 0 is not an acceptable default.
+            migrationBuilder.Sql(@"
+                UPDATE [Shipments]
+                SET [WeightKg_New] = ISNULL(TRY_CONVERT(decimal(18,3), LTRIM(RTRIM([WeightKg]))), 0);");
+
+            migrationBuilder.DropColumn(
+                name: "WeightKg",
+                table: "Shipments");
+
+            migrationBuilder.RenameColumn(
+                name: "WeightKg_New",
+                table: "Shipments",
+                newName: "WeightKg");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // decimal -> nvarchar(max) always converts implicitly, so a direct alter is safe.
+            migrationBuilder.AlterColumn<string>(
+                name: "WeightKg",
+                table: "Shipments",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "",
+                oldClrType: typeof(decimal),
+                oldType: "decimal(18,3)");
+        }
+    }
+}
+```

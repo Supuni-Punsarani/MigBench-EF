@@ -1,0 +1,42 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with SQL Server. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class CustomerOrder
+{
+    public int Id { get; set; }
+    public int TableNumber { get; set; }
+    public List<OrderLine> Lines { get; set; } = new();
+}
+
+public class OrderLine
+{
+    public int Id { get; set; }
+    public int CustomerOrderId { get; set; }
+    public CustomerOrder? CustomerOrder { get; set; }
+    public string ItemName { get; set; } = "";
+    public int Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal LineTotal { get; set; }
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<CustomerOrder> CustomerOrders => Set<CustomerOrder>();
+    public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<OrderLine>().Property(l => l.UnitPrice).HasPrecision(10, 2);
+        modelBuilder.Entity<OrderLine>().Property(l => l.LineTotal).HasPrecision(12, 2);
+    }
+}
+
+I need this change: Make OrderLine.LineTotal a computed column, Quantity times UnitPrice.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

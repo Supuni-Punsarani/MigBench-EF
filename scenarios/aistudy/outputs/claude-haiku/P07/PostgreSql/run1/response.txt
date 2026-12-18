@@ -1,0 +1,63 @@
+using Microsoft.EntityFrameworkCore.Migrations;
+using Study;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_RenameRoomToMeetingRoom")]
+    public partial class RenameRoomToMeetingRoom : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Entity Room -> MeetingRoom: DbSet<MeetingRoom> MeetingRooms maps to table "MeetingRooms".
+            // Booking.RoomId column and its index are unchanged; only the table and key/FK constraint names are renamed.
+            migrationBuilder.RenameTable(
+                name: "Rooms",
+                newName: "MeetingRooms");
+
+            migrationBuilder.RenameIndex(
+                name: "PK_Rooms",
+                table: "MeetingRooms",
+                newName: "PK_MeetingRooms");
+
+            migrationBuilder.DropForeignKey(
+                name: "FK_Bookings_Rooms_RoomId",
+                table: "Bookings");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Bookings_MeetingRooms_RoomId",
+                table: "Bookings",
+                column: "RoomId",
+                principalTable: "MeetingRooms",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropForeignKey(
+                name: "FK_Bookings_MeetingRooms_RoomId",
+                table: "Bookings");
+
+            migrationBuilder.RenameIndex(
+                name: "PK_MeetingRooms",
+                table: "MeetingRooms",
+                newName: "PK_Rooms");
+
+            migrationBuilder.RenameTable(
+                name: "MeetingRooms",
+                newName: "Rooms");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Bookings_Rooms_RoomId",
+                table: "Bookings",
+                column: "RoomId",
+                principalTable: "Rooms",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+    }
+}

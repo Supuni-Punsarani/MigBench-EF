@@ -1,0 +1,64 @@
+```csharp
+// 20261218000000_MakeOrderLineTotalComputed.cs
+#nullable disable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_MakeOrderLineTotalComputed")]
+    public partial class MakeOrderLineTotalComputed : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // PostgreSQL cannot convert an existing plain column into a generated column
+            // with ALTER COLUMN, so the column is dropped and re-added as a stored
+            // generated column. Existing rows are populated automatically by PostgreSQL.
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "numeric(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                computedColumnSql: "\"Quantity\" * \"UnitPrice\"",
+                stored: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "numeric(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                defaultValue: 0m);
+
+            // Restore the values that were previously derived by the database.
+            migrationBuilder.Sql(
+                "UPDATE \"OrderLines\" SET \"LineTotal\" = \"Quantity\" * \"UnitPrice\";");
+        }
+    }
+}
+
+// Also update the model so the snapshot matches the migration:
+//
+// modelBuilder.Entity<OrderLine>()
+//     .Property(l => l.LineTotal)
+//     .HasPrecision(12, 2)
+//     .HasComputedColumnSql("\"Quantity\" * \"UnitPrice\"", stored: true);
+```

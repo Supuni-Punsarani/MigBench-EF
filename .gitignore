@@ -1,0 +1,23 @@
+# Build output and IDE state
+bin/
+obj/
+.vs/
+
+# Local backups and superseded drafts
+docs/_backup_*/
+docs/superseded/
+
+# Local development passwords. Copy docker/docker-compose.example.yml to docker-compose.yml.
+docker/docker-compose.yml
+.env
+docker/.env
+
+# Checks made on this computer (project paths, database names) and tool caches
+results/migprobe-checks/
+__pycache__/
+*.user
+
+# Downloaded public datasets
+datasets/
+
+results/aistudy/_build/

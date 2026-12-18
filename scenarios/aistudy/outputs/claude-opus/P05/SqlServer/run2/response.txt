@@ -1,0 +1,70 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Empty / whitespace-only weights (the model's default was "") cannot be
+            // converted to decimal. Treat them as 0 so the column can become NOT NULL.
+            migrationBuilder.Sql(
+                """
+                UPDATE [Shipments]
+                SET [WeightKg] = N'0'
+                WHERE LTRIM(RTRIM([WeightKg])) = N'';
+                """);
+
+            // Abort (and roll back) instead of silently losing data if any remaining
+            // value is not numeric, overflows decimal(18,2), or would be rounded
+            // because it has more than 2 decimal places.
+            migrationBuilder.Sql(
+                """
+                IF EXISTS (
+                    SELECT 1
+                    FROM [Shipments]
+                    WHERE TRY_CONVERT(decimal(18, 2), LTRIM(RTRIM([WeightKg]))) IS NULL
+                       OR TRY_CONVERT(decimal(38, 10), LTRIM(RTRIM([WeightKg])))
+                          <> TRY_CONVERT(decimal(18, 2), LTRIM(RTRIM([WeightKg])))
+                )
+                    THROW 50000, N'Shipments.WeightKg contains values that cannot be converted to decimal(18,2) without data loss. Fix these rows before applying this migration.', 1;
+                """);
+
+            migrationBuilder.Sql(
+                """
+                UPDATE [Shipments]
+                SET [WeightKg] = LTRIM(RTRIM([WeightKg]));
+                """);
+
+            migrationBuilder.AlterColumn<decimal>(
+                name: "WeightKg",
+                table: "Shipments",
+                type: "decimal(18,2)",
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // decimal -> nvarchar(max) is always a safe, lossless conversion.
+            migrationBuilder.AlterColumn<string>(
+                name: "WeightKg",
+                table: "Shipments",
+                type: "nvarchar(max)",
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "decimal(18,2)");
+        }
+    }
+}
+```

@@ -1,0 +1,50 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_LimitProductNameTo50")]
+    public partial class LimitProductNameTo50 : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // PostgreSQL will reject the ALTER if any existing Name is longer than 50 characters
+            // ("value too long for type character varying(50)"). Truncate such values first.
+            // Remove this statement if you would rather the migration fail so you can fix the data by hand.
+            migrationBuilder.Sql(
+                @"UPDATE ""Products"" SET ""Name"" = LEFT(""Name"", 50) WHERE char_length(""Name"") > 50;");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Products",
+                type: "character varying(50)",
+                maxLength: 50,
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "text");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // Values truncated in Up cannot be restored.
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Products",
+                type: "text",
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "character varying(50)",
+                oldMaxLength: 50);
+        }
+    }
+}
+```
+
+Also update the model so it matches the migration, e.g. `[MaxLength(50)]` on `Product.Name` or `modelBuilder.Entity<Product>().Property(p => p.Name).HasMaxLength(50);` in `OnModelCreating`, and regenerate the model snapshot (`AppDbContextModelSnapshot`) so the next `dotnet ef migrations add` does not produce this change again.

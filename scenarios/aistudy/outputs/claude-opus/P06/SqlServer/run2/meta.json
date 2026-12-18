@@ -1,0 +1,8 @@
+{
+ "assistant": "claude-opus",
+ "model": "Claude Opus (alias 'opus' via Claude Code subagent)",
+ "date": "2026-12-18",
+ "settings": "defaults; new cold subagent per request; given only the request file; wrote the reply verbatim",
+ "tokens": "not recorded",
+ "note": "some Opus run2 requests first hit a usage limit and were re-run later the same day; no answer was selected or discarded for content"
+}

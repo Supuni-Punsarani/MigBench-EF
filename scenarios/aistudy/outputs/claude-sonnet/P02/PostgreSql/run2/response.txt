@@ -1,0 +1,47 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218090000_ChangeTimesheetHourlyRatePrecision")]
+    public partial class ChangeTimesheetHourlyRatePrecision : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<decimal>(
+                name: "HourlyRate",
+                table: "Timesheets",
+                type: "numeric(8,2)",
+                precision: 8,
+                scale: 2,
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "numeric(18,4)",
+                oldPrecision: 18,
+                oldScale: 4);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<decimal>(
+                name: "HourlyRate",
+                table: "Timesheets",
+                type: "numeric(18,4)",
+                precision: 18,
+                scale: 4,
+                nullable: false,
+                oldClrType: typeof(decimal),
+                oldType: "numeric(8,2)",
+                oldPrecision: 8,
+                oldScale: 2);
+        }
+    }
+}
+```

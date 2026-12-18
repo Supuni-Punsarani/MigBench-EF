@@ -1,0 +1,41 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    // Model change this migration corresponds to (in AppDbContext.OnModelCreating):
+    //
+    //     modelBuilder.Entity<Student>()
+    //         .HasIndex(s => s.StudentNumber)
+    //         .IsUnique();
+    //
+    // Note: in PostgreSQL a unique index allows multiple NULLs, so students without a
+    // StudentNumber are unaffected. If the table already contains duplicate non-NULL
+    // StudentNumber values, the CREATE UNIQUE INDEX will fail; clean those up first.
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_AddUniqueIndexOnStudentNumber")]
+    public partial class AddUniqueIndexOnStudentNumber : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.CreateIndex(
+                name: "IX_Students_StudentNumber",
+                table: "Students",
+                column: "StudentNumber",
+                unique: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropIndex(
+                name: "IX_Students_StudentNumber",
+                table: "Students");
+        }
+    }
+}
+```

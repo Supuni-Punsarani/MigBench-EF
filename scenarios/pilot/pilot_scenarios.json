@@ -1,0 +1,224 @@
+[
+  {
+    "id": "PILOT-01",
+    "family": "String narrowing",
+    "name": "Nvarchar length reduction",
+    "variant": "EF Core scaffolded",
+    "context": "S01Context",
+    "changesColumnType": true,
+    "initialSchema": "CREATE TABLE Users (Id INT PRIMARY KEY, Bio NVARCHAR(200));",
+    "targetSchema": "CREATE TABLE Users (Id INT PRIMARY KEY, Bio NVARCHAR(50));",
+    "migrationOperation": "AlterColumn(name: \"Bio\", table: \"Users\", type: \"nvarchar(50)\", oldClrType: typeof(string), oldType: \"nvarchar(200)\")",
+    "dataStates": {
+      "clean": [
+        {"Id": 1, "Bio": "Short bio"}
+      ],
+      "boundary": [
+        {"Id": 1, "Bio": "ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJ"}
+      ],
+      "dirty": [
+        {"Id": 1, "Bio": "This string is intentionally made much longer than fifty characters to force a string or binary data would be truncated failure during migration execution."}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Loud failure"
+    }
+  },
+  {
+    "id": "PILOT-02",
+    "family": "Numeric precision and scale",
+    "name": "Decimal scale truncation",
+    "variant": "EF Core scaffolded",
+    "context": "S02Context",
+    "changesColumnType": true,
+    "initialSchema": "CREATE TABLE Accounts (Id INT PRIMARY KEY, Balance DECIMAL(18,4));",
+    "targetSchema": "CREATE TABLE Accounts (Id INT PRIMARY KEY, Balance DECIMAL(18,2));",
+    "migrationOperation": "AlterColumn(name: \"Balance\", table: \"Accounts\", type: \"decimal(18,2)\", oldClrType: typeof(decimal), oldType: \"decimal(18,4)\")",
+    "dataStates": {
+      "clean": [
+        {"Id": 1, "Balance": 100.5000}
+      ],
+      "boundary": [
+        {"Id": 1, "Balance": 99999999999999.9900}
+      ],
+      "dirty": [
+        {"Id": 1, "Balance": 100.5555}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Silent data change"
+    }
+  },
+  {
+    "id": "PILOT-03",
+    "family": "Nullability changes",
+    "name": "Nullable to non-nullable column (scaffolded with defaultValue 0)",
+    "variant": "EF Core scaffolded",
+    "context": "S03Context",
+    "changesColumnType": false,
+    "initialSchema": "CREATE TABLE Orders (Id INT PRIMARY KEY, CustomerId INT NULL);",
+    "targetSchema": "CREATE TABLE Orders (Id INT PRIMARY KEY, CustomerId INT NOT NULL);",
+    "migrationOperation": "AlterColumn(name: \"CustomerId\", table: \"Orders\", type: \"int\", nullable: false, defaultValue: 0, oldClrType: typeof(int), oldType: \"int\", oldNullable: true)",
+    "dataStates": {
+      "clean": [
+        {"Id": 1, "CustomerId": 101}
+      ],
+      "boundary": [
+        {"Id": 1, "CustomerId": 0}
+      ],
+      "dirty": [
+        {"Id": 1, "CustomerId": null}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Silent data change"
+    }
+  },
+  {
+    "id": "PILOT-03B",
+    "family": "Nullability changes",
+    "name": "Nullable to non-nullable column, no default value",
+    "variant": "Hand-edited: defaultValue removed",
+    "context": "S03BContext",
+    "changesColumnType": false,
+    "initialSchema": "CREATE TABLE Orders (Id INT PRIMARY KEY, CustomerId INT NULL);",
+    "targetSchema": "CREATE TABLE Orders (Id INT PRIMARY KEY, CustomerId INT NOT NULL);",
+    "migrationOperation": "AlterColumn(name: \"CustomerId\", table: \"Orders\", type: \"int\", nullable: false, oldClrType: typeof(int), oldType: \"int\", oldNullable: true)",
+    "dataStates": {
+      "clean": [
+        {"Id": 1, "CustomerId": 101}
+      ],
+      "boundary": [
+        {"Id": 1, "CustomerId": 0}
+      ],
+      "dirty": [
+        {"Id": 1, "CustomerId": null}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Loud failure"
+    }
+  },
+  {
+    "id": "PILOT-04",
+    "family": "Constraint creation",
+    "name": "Add unique index/constraint",
+    "variant": "EF Core scaffolded",
+    "context": "S04Context",
+    "changesColumnType": false,
+    "initialSchema": "CREATE TABLE Members (Id INT PRIMARY KEY, Email NVARCHAR(100));",
+    "targetSchema": "CREATE TABLE Members (Id INT PRIMARY KEY, Email NVARCHAR(100)); CREATE UNIQUE INDEX IX_Members_Email ON Members(Email);",
+    "migrationOperation": "CreateIndex(name: \"IX_Members_Email\", table: \"Members\", column: \"Email\", unique: true)",
+    "dataStates": {
+      "clean": [
+        {"Id": 1, "Email": "alice@test.com"},
+        {"Id": 2, "Email": "bob@test.com"}
+      ],
+      "boundary": [
+        {"Id": 1, "Email": "alice@test.com"},
+        {"Id": 2, "Email": "alice1@test.com"}
+      ],
+      "dirty": [
+        {"Id": 1, "Email": "alice@test.com"},
+        {"Id": 2, "Email": "alice@test.com"}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Loud failure"
+    }
+  },
+  {
+    "id": "PILOT-05",
+    "family": "Column renaming",
+    "name": "Property rename (scaffolded as RenameColumn)",
+    "variant": "EF Core scaffolded",
+    "context": "S05Context",
+    "changesColumnType": false,
+    "initialSchema": "CREATE TABLE Products (Id INT PRIMARY KEY, FullName NVARCHAR(100));",
+    "targetSchema": "CREATE TABLE Products (Id INT PRIMARY KEY, Name NVARCHAR(100));",
+    "migrationOperation": "RenameColumn(name: \"FullName\", table: \"Products\", newName: \"Name\")",
+    "columnMap": {
+      "FullName": "Name"
+    },
+    "dataStates": {
+      "clean": [],
+      "boundary": [
+        {"Id": 1, "FullName": null}
+      ],
+      "dirty": [
+        {"Id": 1, "FullName": "Product A"}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Safe"
+    }
+  },
+  {
+    "id": "PILOT-05B",
+    "family": "Column renaming",
+    "name": "Property rename written as drop-and-add",
+    "variant": "Hand-edited: drop and add",
+    "context": "S05BContext",
+    "changesColumnType": false,
+    "initialSchema": "CREATE TABLE Products (Id INT PRIMARY KEY, FullName NVARCHAR(100));",
+    "targetSchema": "CREATE TABLE Products (Id INT PRIMARY KEY, Name NVARCHAR(100));",
+    "migrationOperation": "DropColumn(name: \"FullName\", table: \"Products\"); AddColumn(name: \"Name\", table: \"Products\", type: \"nvarchar(100)\")",
+    "columnMap": {
+      "FullName": "Name"
+    },
+    "dataStates": {
+      "clean": [],
+      "boundary": [
+        {"Id": 1, "FullName": null}
+      ],
+      "dirty": [
+        {"Id": 1, "FullName": "Product A"}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Silent data change"
+    }
+  },
+  {
+    "id": "PILOT-06",
+    "family": "Data-type conversion",
+    "name": "String to integer conversion",
+    "variant": "EF Core scaffolded",
+    "context": "S06Context",
+    "changesColumnType": true,
+    "initialSchema": "CREATE TABLE Metrics (Id INT PRIMARY KEY, Value NVARCHAR(50));",
+    "targetSchema": "CREATE TABLE Metrics (Id INT PRIMARY KEY, Value INT);",
+    "migrationOperation": "AlterColumn(name: \"Value\", table: \"Metrics\", type: \"int\", oldClrType: typeof(string), oldType: \"nvarchar(50)\")",
+    "dataStates": {
+      "clean": [
+        {"Id": 1, "Value": "12345"}
+      ],
+      "boundary": [
+        {"Id": 1, "Value": "2147483647"},
+        {"Id": 2, "Value": "-2147483648"}
+      ],
+      "dirty": [
+        {"Id": 1, "Value": "InvalidNumberABC"}
+      ]
+    },
+    "expectedExecutedOutcome": {
+      "clean": "Safe",
+      "boundary": "Safe",
+      "dirty": "Loud failure"
+    }
+  }
+]

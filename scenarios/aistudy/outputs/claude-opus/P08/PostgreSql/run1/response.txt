@@ -1,0 +1,69 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_SplitMemberFullName")]
+    public partial class SplitMemberFullName : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FirstName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "LastName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            // Copy existing data: first word -> FirstName, the rest -> LastName.
+            migrationBuilder.Sql(@"
+UPDATE ""Members""
+SET ""FirstName"" = COALESCE(substring(btrim(""FullName"") from '^(\S+)'), ''),
+    ""LastName""  = COALESCE(substring(btrim(""FullName"") from '^\S+\s+(.*)$'), '');
+");
+
+            migrationBuilder.DropColumn(
+                name: "FullName",
+                table: "Members");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FullName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            // Rebuild FullName from the two parts.
+            migrationBuilder.Sql(@"
+UPDATE ""Members""
+SET ""FullName"" = concat_ws(' ', NULLIF(""FirstName"", ''), NULLIF(""LastName"", ''));
+");
+
+            migrationBuilder.DropColumn(
+                name: "FirstName",
+                table: "Members");
+
+            migrationBuilder.DropColumn(
+                name: "LastName",
+                table: "Members");
+        }
+    }
+}
+```

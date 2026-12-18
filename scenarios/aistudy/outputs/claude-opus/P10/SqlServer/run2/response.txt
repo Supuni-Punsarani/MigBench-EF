@@ -1,0 +1,71 @@
+```csharp
+// Model change that goes with this migration (AppDbContext.OnModelCreating):
+//
+//     modelBuilder.Entity<OrderLine>()
+//         .Property(l => l.LineTotal)
+//         .HasPrecision(12, 2)
+//         .HasComputedColumnSql("CAST([Quantity] * [UnitPrice] AS decimal(12,2))", stored: true);
+//
+// Notes:
+// - SQL Server cannot ALTER an existing column into a computed column, so the column
+//   is dropped and re-added. The stored LineTotal values are discarded and recomputed
+//   from Quantity * UnitPrice for every row.
+// - int * decimal(10,2) yields decimal(21,2) in SQL Server; the CAST keeps the column
+//   at decimal(12,2) so it matches the model's precision. A product above
+//   9,999,999,999.99 will make the INSERT/UPDATE fail with an arithmetic overflow.
+// - Since LineTotal is now database-generated, EF will no longer send it on
+//   INSERT/UPDATE; any code that assigns LineTotal has no effect on the database.
+
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_MakeOrderLineLineTotalComputed")]
+    public partial class MakeOrderLineLineTotalComputed : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "decimal(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                computedColumnSql: "CAST([Quantity] * [UnitPrice] AS decimal(12,2))",
+                stored: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "decimal(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                defaultValue: 0m);
+
+            // Restore the values the computed column was producing.
+            migrationBuilder.Sql(
+                "UPDATE [OrderLines] SET [LineTotal] = CAST([Quantity] * [UnitPrice] AS decimal(12,2));");
+        }
+    }
+}
+```

@@ -1,0 +1,56 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Fail fast (and roll back) if any existing value cannot be converted,
+            // instead of silently losing data. Empty/whitespace values become 0.
+            migrationBuilder.Sql(@"
+DO $$
+DECLARE
+    bad_count integer;
+BEGIN
+    SELECT COUNT(*) INTO bad_count
+    FROM ""Shipments""
+    WHERE btrim(""WeightKg"") <> ''
+      AND btrim(""WeightKg"") !~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)$';
+
+    IF bad_count > 0 THEN
+        RAISE EXCEPTION 'Cannot convert Shipments.WeightKg to numeric: % row(s) contain non-numeric values. Clean them up and re-run the migration.', bad_count;
+    END IF;
+END $$;
+");
+
+            // PostgreSQL cannot implicitly cast text -> numeric, so a USING clause is required.
+            // AlterColumn alone would generate ALTER COLUMN ... TYPE numeric without USING and fail.
+            migrationBuilder.Sql(@"
+ALTER TABLE ""Shipments""
+    ALTER COLUMN ""WeightKg"" TYPE numeric
+    USING COALESCE(NULLIF(btrim(""WeightKg""), ''), '0')::numeric;
+");
+
+            migrationBuilder.Sql(@"ALTER TABLE ""Shipments"" ALTER COLUMN ""WeightKg"" SET NOT NULL;");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql(@"
+ALTER TABLE ""Shipments""
+    ALTER COLUMN ""WeightKg"" TYPE text
+    USING ""WeightKg""::text;
+");
+
+            migrationBuilder.Sql(@"ALTER TABLE ""Shipments"" ALTER COLUMN ""WeightKg"" SET NOT NULL;");
+        }
+    }
+}
+```

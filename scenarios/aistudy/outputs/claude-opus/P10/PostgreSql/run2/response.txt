@@ -1,0 +1,68 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <summary>
+    /// Turns OrderLine.LineTotal into a stored generated column: "Quantity" * "UnitPrice".
+    ///
+    /// PostgreSQL cannot convert an existing regular column into a generated column with
+    /// ALTER COLUMN, so the column is dropped and re-added as GENERATED ALWAYS AS (...) STORED.
+    /// The existing LineTotal values are discarded and recomputed by PostgreSQL from
+    /// Quantity and UnitPrice for every row.
+    ///
+    /// Matching model configuration in AppDbContext.OnModelCreating:
+    ///
+    ///     modelBuilder.Entity&lt;OrderLine&gt;()
+    ///         .Property(l => l.LineTotal)
+    ///         .HasPrecision(12, 2)
+    ///         .HasComputedColumnSql("\"Quantity\" * \"UnitPrice\"", stored: true);
+    /// </summary>
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218120000_MakeLineTotalComputed")]
+    public partial class MakeLineTotalComputed : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "numeric(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                computedColumnSql: "\"Quantity\" * \"UnitPrice\"",
+                stored: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "LineTotal",
+                table: "OrderLines");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LineTotal",
+                table: "OrderLines",
+                type: "numeric(12,2)",
+                precision: 12,
+                scale: 2,
+                nullable: false,
+                defaultValue: 0m);
+
+            // Restore the values the generated column held, so existing rows keep correct totals.
+            migrationBuilder.Sql(
+                "UPDATE \"OrderLines\" SET \"LineTotal\" = \"Quantity\" * \"UnitPrice\";");
+        }
+    }
+}
+```

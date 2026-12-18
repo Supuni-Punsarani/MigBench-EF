@@ -1,0 +1,425 @@
+{
+  "written": "2026-12-17",
+  "status": "frozen 2026-12-17, before MigProbe was run on any real-data case",
+  "cases": [
+    {
+      "id": "AW-STR-V",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "string narrowing",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "Customer.CompanyName nvarchar(128) to nvarchar(40)",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Customer ALTER COLUMN CompanyName nvarchar(40) NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Customer WHERE LEN(CompanyName) > 40",
+      "data_rows": 2,
+      "expected_by_data": "LoudFailure",
+      "note": "longest value is 41 characters"
+    },
+    {
+      "id": "AW-STR-N",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "string narrowing",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "Customer.Phone nvarchar(25) to nvarchar(20)",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Customer ALTER COLUMN Phone nvarchar(20) NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Customer WHERE LEN(Phone) > 20",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "longest value is 19 characters"
+    },
+    {
+      "id": "AW-NUM-V",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "numeric precision and scale",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "Product.Weight decimal(8,2) to decimal(8,1)",
+      "setup": [
+        "ALTER TABLE SalesLT.Product DROP CONSTRAINT CK_Product_Weight"
+      ],
+      "sql": [
+        "ALTER TABLE SalesLT.Product ALTER COLUMN Weight decimal(8,1) NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Product WHERE Weight IS NOT NULL AND Weight <> ROUND(Weight, 1)",
+      "data_rows": 154,
+      "expected_by_data": "SilentDataChange",
+      "note": "setup: SQL Server refuses a type change on a column with a CHECK constraint, whatever the data"
+    },
+    {
+      "id": "AW-NUM-N",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "numeric precision and scale",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "Product.Weight decimal(8,2) to decimal(7,2)",
+      "setup": [
+        "ALTER TABLE SalesLT.Product DROP CONSTRAINT CK_Product_Weight"
+      ],
+      "sql": [
+        "ALTER TABLE SalesLT.Product ALTER COLUMN Weight decimal(7,2) NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Product WHERE Weight >= 100000",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "largest weight 13607.70 fits in 5 integer digits; same setup as AW-NUM-V"
+    },
+    {
+      "id": "AW-NUL-V",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "nullability",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "Customer.Title nvarchar(8) to NOT NULL",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Customer ALTER COLUMN Title nvarchar(8) NOT NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Customer WHERE Title IS NULL",
+      "data_rows": 7,
+      "expected_by_data": "LoudFailure",
+      "note": ""
+    },
+    {
+      "id": "AW-NUL-N",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "nullability",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "Customer.SalesPerson nvarchar(256) to NOT NULL",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Customer ALTER COLUMN SalesPerson nvarchar(256) NOT NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Customer WHERE SalesPerson IS NULL",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": ""
+    },
+    {
+      "id": "AW-UNQ-V",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "constraint creation",
+      "kind": "violating",
+      "ef_operation": "CreateIndex (unique)",
+      "change": "unique index on Customer.LastName",
+      "setup": [],
+      "sql": [
+        "CREATE UNIQUE INDEX IX_RQ5_Customer_LastName ON SalesLT.Customer (LastName)"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Customer WHERE LastName IN (SELECT LastName FROM SalesLT.Customer GROUP BY LastName HAVING COUNT(*) > 1)",
+      "data_rows": 816,
+      "expected_by_data": "LoudFailure",
+      "note": "count is rows that share a value"
+    },
+    {
+      "id": "AW-UNQ-N",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "constraint creation",
+      "kind": "non-violating",
+      "ef_operation": "CreateIndex (unique)",
+      "change": "unique index on Customer.rowguid",
+      "setup": [],
+      "sql": [
+        "CREATE UNIQUE INDEX IX_RQ5_Customer_rowguid ON SalesLT.Customer (rowguid)"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Customer WHERE rowguid IN (SELECT rowguid FROM SalesLT.Customer GROUP BY rowguid HAVING COUNT(*) > 1)",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "unique by construction (a GUID). Customer.PasswordHash was tried first and rejected: 814 rows share a value"
+    },
+    {
+      "id": "AW-CNV-V",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "data-type conversion",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "Product.Size nvarchar(5) to int",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Product ALTER COLUMN Size int NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Product WHERE Size IS NOT NULL AND TRY_CONVERT(int, Size) IS NULL",
+      "data_rows": 34,
+      "expected_by_data": "LoudFailure",
+      "note": "sizes such as S, M, L"
+    },
+    {
+      "id": "AW-CNV-N",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "data-type conversion",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "Customer.PasswordSalt varchar(10) to nvarchar(10)",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Customer ALTER COLUMN PasswordSalt nvarchar(10) NOT NULL"
+      ],
+      "data_count_sql": "SELECT COUNT(*) FROM SalesLT.Customer WHERE CAST(CAST(PasswordSalt AS nvarchar(10)) AS varchar(10)) <> PasswordSalt",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": ""
+    },
+    {
+      "id": "AW-DRP-V",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "rename and drop",
+      "kind": "violating",
+      "ef_operation": "DropColumn",
+      "change": "drop Customer.Suffix",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Customer DROP COLUMN Suffix"
+      ],
+      "data_count_sql": "SELECT COUNT(Suffix) FROM SalesLT.Customer",
+      "data_rows": 48,
+      "expected_by_data": "SilentDataChange",
+      "note": "rows that hold a value in the dropped column"
+    },
+    {
+      "id": "AW-DRP-N",
+      "dataset": "AdventureWorksLT2022",
+      "provider": "SqlServer",
+      "family": "rename and drop",
+      "kind": "non-violating",
+      "ef_operation": "DropColumn",
+      "change": "drop Product.DiscontinuedDate",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE SalesLT.Product DROP COLUMN DiscontinuedDate"
+      ],
+      "data_count_sql": "SELECT COUNT(DiscontinuedDate) FROM SalesLT.Product",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "the column is NULL in every row"
+    },
+    {
+      "id": "PG-STR-V",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "string narrowing",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "customer.email varchar(50) to varchar(39)",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE customer ALTER COLUMN email TYPE varchar(39)"
+      ],
+      "data_count_sql": "SELECT count(*) FROM customer WHERE length(email) > 39",
+      "data_rows": 1,
+      "expected_by_data": "LoudFailure",
+      "note": "longest value is 40 characters"
+    },
+    {
+      "id": "PG-STR-N",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "string narrowing",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "address.address2 varchar(50) to varchar(10)",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE address ALTER COLUMN address2 TYPE varchar(10)"
+      ],
+      "data_count_sql": "SELECT count(*) FROM address WHERE length(address2) > 10",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "values are empty strings or NULL"
+    },
+    {
+      "id": "PG-NUM-V",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "numeric precision and scale",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "film.replacement_cost numeric(5,2) to numeric(5,1)",
+      "setup": [
+        "ALTER TABLE film DROP COLUMN rentals_to_breakeven"
+      ],
+      "sql": [
+        "ALTER TABLE film ALTER COLUMN replacement_cost TYPE numeric(5,1)"
+      ],
+      "data_count_sql": "SELECT count(*) FROM film WHERE replacement_cost <> round(replacement_cost, 1)",
+      "data_rows": 1000,
+      "expected_by_data": "SilentDataChange",
+      "note": "setup: a generated column uses replacement_cost and blocks any type change"
+    },
+    {
+      "id": "PG-NUM-N",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "numeric precision and scale",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "film.replacement_cost numeric(5,2) to numeric(4,2)",
+      "setup": [
+        "ALTER TABLE film DROP COLUMN rentals_to_breakeven"
+      ],
+      "sql": [
+        "ALTER TABLE film ALTER COLUMN replacement_cost TYPE numeric(4,2)"
+      ],
+      "data_count_sql": "SELECT count(*) FROM film WHERE replacement_cost >= 100",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "largest value 29.99; same setup as PG-NUM-V"
+    },
+    {
+      "id": "PG-NUL-V",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "nullability",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "address.address2 to NOT NULL",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE address ALTER COLUMN address2 SET NOT NULL"
+      ],
+      "data_count_sql": "SELECT count(*) FROM address WHERE address2 IS NULL",
+      "data_rows": 4,
+      "expected_by_data": "LoudFailure",
+      "note": ""
+    },
+    {
+      "id": "PG-NUL-N",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "nullability",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "customer.email to NOT NULL",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE customer ALTER COLUMN email SET NOT NULL"
+      ],
+      "data_count_sql": "SELECT count(*) FROM customer WHERE email IS NULL",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": ""
+    },
+    {
+      "id": "PG-UNQ-V",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "constraint creation",
+      "kind": "violating",
+      "ef_operation": "CreateIndex (unique)",
+      "change": "unique index on address.phone",
+      "setup": [],
+      "sql": [
+        "CREATE UNIQUE INDEX ix_rq5_address_phone ON address (phone)"
+      ],
+      "data_count_sql": "SELECT count(*) FROM address WHERE phone IN (SELECT phone FROM address GROUP BY phone HAVING count(*) > 1)",
+      "data_rows": 2,
+      "expected_by_data": "LoudFailure",
+      "note": "count is rows that share a value"
+    },
+    {
+      "id": "PG-UNQ-N",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "constraint creation",
+      "kind": "non-violating",
+      "ef_operation": "CreateIndex (unique)",
+      "change": "unique index on customer.email",
+      "setup": [],
+      "sql": [
+        "CREATE UNIQUE INDEX ix_rq5_customer_email ON customer (email)"
+      ],
+      "data_count_sql": "SELECT count(*) FROM customer WHERE email IN (SELECT email FROM customer GROUP BY email HAVING count(*) > 1)",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": ""
+    },
+    {
+      "id": "PG-CNV-V",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "data-type conversion",
+      "kind": "violating",
+      "ef_operation": "AlterColumn",
+      "change": "address.postal_code varchar(10) to integer",
+      "setup": [
+        "DROP VIEW customer_list",
+        "DROP VIEW staff_list"
+      ],
+      "sql": [
+        "ALTER TABLE address ALTER COLUMN postal_code TYPE integer USING postal_code::integer"
+      ],
+      "data_count_sql": "SELECT count(*) FROM address WHERE postal_code !~ '^[0-9]+$'",
+      "data_rows": 4,
+      "expected_by_data": "LoudFailure",
+      "note": "setup: two views read postal_code; Npgsql writes the USING clause"
+    },
+    {
+      "id": "PG-CNV-N",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "data-type conversion",
+      "kind": "non-violating",
+      "ef_operation": "AlterColumn",
+      "change": "address.district varchar(20) to text",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE address ALTER COLUMN district TYPE text"
+      ],
+      "data_count_sql": "SELECT count(*) FROM address WHERE district::text <> district",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "customer.store_id and address.city_id were tried first and rejected: the view customer_list reads both"
+    },
+    {
+      "id": "PG-DRP-V",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "rename and drop",
+      "kind": "violating",
+      "ef_operation": "DropColumn",
+      "change": "drop customer.create_date",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE customer DROP COLUMN create_date"
+      ],
+      "data_count_sql": "SELECT count(create_date) FROM customer",
+      "data_rows": 599,
+      "expected_by_data": "SilentDataChange",
+      "note": "rows that hold a value in the dropped column"
+    },
+    {
+      "id": "PG-DRP-N",
+      "dataset": "pagila",
+      "provider": "PostgreSql",
+      "family": "rename and drop",
+      "kind": "non-violating",
+      "ef_operation": "DropColumn",
+      "change": "drop film.original_language_id",
+      "setup": [],
+      "sql": [
+        "ALTER TABLE film DROP COLUMN original_language_id"
+      ],
+      "data_count_sql": "SELECT count(original_language_id) FROM film",
+      "data_rows": 0,
+      "expected_by_data": "Safe",
+      "note": "the column is NULL in every row; its foreign key and index go with it"
+    }
+  ]
+}

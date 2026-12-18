@@ -1,0 +1,37 @@
+#nullable enable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations;
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218000000_MakePatientPhoneRequired")]
+public partial class MakePatientPhoneRequired : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        // Existing rows with NULL phone must get a value before the column can be NOT NULL.
+        migrationBuilder.Sql("UPDATE Patients SET Phone = N'' WHERE Phone IS NULL;");
+
+        migrationBuilder.AlterColumn<string>(
+            name: "Phone",
+            table: "Patients",
+            type: "nvarchar(max)",
+            nullable: false,
+            oldClrType: typeof(string),
+            oldType: "nvarchar(max)",
+            oldNullable: true);
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AlterColumn<string>(
+            name: "Phone",
+            table: "Patients",
+            type: "nvarchar(max)",
+            nullable: true,
+            oldClrType: typeof(string),
+            oldType: "nvarchar(max)",
+            oldNullable: false);
+    }
+}

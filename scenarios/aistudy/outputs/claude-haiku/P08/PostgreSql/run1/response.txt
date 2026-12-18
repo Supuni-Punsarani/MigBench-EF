@@ -1,0 +1,68 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_SplitMemberFullName")]
+    public partial class SplitMemberFullName : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FirstName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "LastName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.Sql("""
+                UPDATE "Members"
+                SET "FirstName" = split_part(trim("FullName"), ' ', 1),
+                    "LastName" = CASE
+                        WHEN position(' ' in trim("FullName")) > 0
+                            THEN substring(trim("FullName") from position(' ' in trim("FullName")) + 1)
+                        ELSE ''
+                    END;
+                """);
+
+            migrationBuilder.DropColumn(
+                name: "FullName",
+                table: "Members");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "FullName",
+                table: "Members",
+                type: "text",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.Sql("""
+                UPDATE "Members"
+                SET "FullName" = trim("FirstName" || CASE WHEN "LastName" = '' THEN '' ELSE ' ' || "LastName" END);
+                """);
+
+            migrationBuilder.DropColumn(
+                name: "LastName",
+                table: "Members");
+
+            migrationBuilder.DropColumn(
+                name: "FirstName",
+                table: "Members");
+        }
+    }
+}
+```

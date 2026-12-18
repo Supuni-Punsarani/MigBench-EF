@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations;
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218120000_MakePatientPhoneRequired")]
+public partial class MakePatientPhoneRequired : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("UPDATE \"Patients\" SET \"Phone\" = '' WHERE \"Phone\" IS NULL;");
+
+        migrationBuilder.AlterColumn<string>(
+            name: "Phone",
+            table: "Patients",
+            type: "text",
+            nullable: false,
+            defaultValue: "",
+            oldClrType: typeof(string),
+            oldType: "text",
+            oldNullable: true);
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AlterColumn<string>(
+            name: "Phone",
+            table: "Patients",
+            type: "text",
+            nullable: true,
+            oldClrType: typeof(string),
+            oldType: "text",
+            oldNullable: false);
+    }
+}

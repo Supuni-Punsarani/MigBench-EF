@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RQ5 part A: runs the frozen MigProbe on the 24 real-data cases and applies each change to a copy. Not part of the v1 freeze. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MigProbe\MigProbe.csproj" />
+  </ItemGroup>
+
+</Project>

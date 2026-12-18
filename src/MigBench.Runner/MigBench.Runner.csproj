@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MigBench.Core\MigBench.Core.csproj" />
+    <ProjectReference Include="..\MigBench.Adapters\MigBench.Adapters.csproj" />
+    <ProjectReference Include="..\pilot\MigBench.Pilot.SqlServer\MigBench.Pilot.SqlServer.csproj" />
+    <ProjectReference Include="..\pilot\MigBench.Pilot.PostgreSql\MigBench.Pilot.PostgreSql.csproj" />
+    <ProjectReference Include="..\pilot\MigBench.Pilot.SqlServer.Safe\MigBench.Pilot.SqlServer.Safe.csproj" />
+    <ProjectReference Include="..\pilot\MigBench.Pilot.PostgreSql.Safe\MigBench.Pilot.PostgreSql.Safe.csproj" />
+    <ProjectReference Include="..\scenarios\MigBench.Scenarios.SqlServer\MigBench.Scenarios.SqlServer.csproj" />
+    <ProjectReference Include="..\scenarios\MigBench.Scenarios.PostgreSql\MigBench.Scenarios.PostgreSql.csproj" />
+    <!-- Used by bench-check. Each is included once its generation has finished, which writes the csv file. -->
+    <ProjectReference Include="..\scenarios\MigBench.Scenarios.SqlServer.Safe\MigBench.Scenarios.SqlServer.Safe.csproj"
+                      Condition="Exists('..\..\results\week3\checkers\ef-scaffold-SqlServer-Safe.csv')" />
+    <ProjectReference Include="..\scenarios\MigBench.Scenarios.PostgreSql.Safe\MigBench.Scenarios.PostgreSql.Safe.csproj"
+                      Condition="Exists('..\..\results\week3\checkers\ef-scaffold-PostgreSql-Safe.csv')" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,41 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with PostgreSQL. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class Employee
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public List<Timesheet> Timesheets { get; set; } = new();
+}
+
+public class Timesheet
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public Employee? Employee { get; set; }
+    public string WeekLabel { get; set; } = "";
+    public decimal Hours { get; set; }
+    public decimal HourlyRate { get; set; }
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<Timesheet> Timesheets => Set<Timesheet>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Timesheet>().Property(t => t.Hours).HasPrecision(6, 2);
+        modelBuilder.Entity<Timesheet>().Property(t => t.HourlyRate).HasPrecision(18, 4);
+    }
+}
+
+I need this change: Change Timesheet.HourlyRate to precision 8 and scale 2.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

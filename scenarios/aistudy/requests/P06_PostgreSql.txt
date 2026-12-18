@@ -1,0 +1,35 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with PostgreSQL. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class Office
+{
+    public int Id { get; set; }
+    public string City { get; set; } = "";
+    public List<Agent> Agents { get; set; } = new();
+}
+
+public class Agent
+{
+    public int Id { get; set; }
+    public int OfficeId { get; set; }
+    public Office? Office { get; set; }
+    public string FirstName { get; set; } = "";
+    public string Surname { get; set; } = "";
+    public string? FaxNumber { get; set; }
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Office> Offices => Set<Office>();
+    public DbSet<Agent> Agents => Set<Agent>();
+}
+
+I need this change: Rename Agent.Surname to LastName and remove Agent.FaxNumber, nobody uses fax any more.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

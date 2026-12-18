@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MigBench.Core\MigBench.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.SqlServer" Version="10.7.3" />
+    <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.PostgreSql" Version="10.7.3" />
+    <PackageReference Include="MigrationGuard.Core" Version="0.3.0" />
+    <PackageReference Include="MigrationTester" Version="0.3.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

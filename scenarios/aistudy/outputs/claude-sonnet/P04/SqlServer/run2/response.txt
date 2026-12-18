@@ -1,0 +1,59 @@
+```csharp
+// 20260101000000_AddUniqueIndexStudentNumber.cs
+#nullable disable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20260101000000_AddUniqueIndexStudentNumber")]
+    public partial class AddUniqueIndexStudentNumber : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // SQL Server cannot index nvarchar(max) columns (index key limit is 1700 bytes
+            // for nonclustered indexes), so the column must be given a bounded length first.
+            // Companion model change: .Property(s => s.StudentNumber).HasMaxLength(450)
+            migrationBuilder.AlterColumn<string>(
+                name: "StudentNumber",
+                table: "Students",
+                type: "nvarchar(450)",
+                maxLength: 450,
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)",
+                oldNullable: true);
+
+            // StudentNumber is nullable. SQL Server treats NULLs as equal in a unique index,
+            // so without a filter only one student could ever have no number.
+            // The filter makes the uniqueness apply only to students that have a number.
+            // (EF Core's SQL Server provider applies this same filter by default for
+            // unique indexes on nullable columns.)
+            migrationBuilder.CreateIndex(
+                name: "IX_Students_StudentNumber",
+                table: "Students",
+                column: "StudentNumber",
+                unique: true,
+                filter: "[StudentNumber] IS NOT NULL");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropIndex(
+                name: "IX_Students_StudentNumber",
+                table: "Students");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "StudentNumber",
+                table: "Students",
+                type: "nvarchar(max)",
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(450)",
+                oldMaxLength: 450,
+                oldNullable: true);
+        }
+    }
+}
+```

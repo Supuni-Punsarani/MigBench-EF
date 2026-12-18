@@ -1,0 +1,56 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_LimitProductNameLength")]
+    public partial class LimitProductNameLength : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // NOTE: SQL Server will fail this ALTER COLUMN ("String or binary data would be truncated")
+            // if any existing Products.Name value is longer than 50 characters.
+            // Check first:  SELECT Id, Name FROM Products WHERE LEN(Name) > 50;
+            // If such rows exist, fix them deliberately (or uncomment the line below to truncate them):
+            // migrationBuilder.Sql("UPDATE [Products] SET [Name] = LEFT([Name], 50) WHERE LEN([Name]) > 50;");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Products",
+                type: "nvarchar(50)",
+                maxLength: 50,
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Products",
+                type: "nvarchar(max)",
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(50)",
+                oldMaxLength: 50);
+        }
+    }
+}
+```
+
+And the matching model change:
+
+```csharp
+modelBuilder.Entity<Product>()
+    .Property(p => p.Name)
+    .HasMaxLength(50);
+```
+(or `[MaxLength(50)]` on `Product.Name`)

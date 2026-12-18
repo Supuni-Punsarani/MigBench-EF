@@ -1,0 +1,68 @@
+```csharp
+#nullable enable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace Study.Migrations;
+
+// Matching model configuration (AppDbContext.OnModelCreating):
+//
+//     modelBuilder.Entity<Student>()
+//         .HasIndex(s => s.StudentNumber)
+//         .IsUnique();
+//
+// Notes:
+// - StudentNumber is currently nvarchar(max), which SQL Server cannot index.
+//   Once the property is part of an index, EF Core maps it to nvarchar(450),
+//   so the column is altered first. Any existing value longer than 450
+//   characters would make that ALTER fail.
+// - Because StudentNumber is nullable, EF Core on SQL Server creates a filtered
+//   unique index (WHERE [StudentNumber] IS NOT NULL), so any number of students
+//   may still have no student number.
+// - If duplicate non-null student numbers already exist, CREATE UNIQUE INDEX
+//   will fail. Find them first with:
+//       SELECT StudentNumber, COUNT(*) FROM Students
+//       WHERE StudentNumber IS NOT NULL
+//       GROUP BY StudentNumber HAVING COUNT(*) > 1;
+//   and resolve them before applying this migration.
+
+[DbContext(typeof(AppDbContext))]
+[Migration("20261218000000_AddUniqueIndexOnStudentNumber")]
+public partial class AddUniqueIndexOnStudentNumber : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AlterColumn<string>(
+            name: "StudentNumber",
+            table: "Students",
+            type: "nvarchar(450)",
+            nullable: true,
+            oldClrType: typeof(string),
+            oldType: "nvarchar(max)",
+            oldNullable: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Students_StudentNumber",
+            table: "Students",
+            column: "StudentNumber",
+            unique: true,
+            filter: "[StudentNumber] IS NOT NULL");
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropIndex(
+            name: "IX_Students_StudentNumber",
+            table: "Students");
+
+        migrationBuilder.AlterColumn<string>(
+            name: "StudentNumber",
+            table: "Students",
+            type: "nvarchar(max)",
+            nullable: true,
+            oldClrType: typeof(string),
+            oldType: "nvarchar(450)",
+            oldNullable: true);
+    }
+}
+```

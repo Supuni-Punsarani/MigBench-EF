@@ -1,0 +1,49 @@
+```csharp
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Study.Migrations
+{
+    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_RenameSurnameToLastNameAndDropFaxNumber")]
+    public partial class RenameSurnameToLastNameAndDropFaxNumber : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Rename in place so existing surname data is preserved
+            // (a drop + add would lose every value in the column).
+            migrationBuilder.RenameColumn(
+                name: "Surname",
+                table: "Agents",
+                newName: "LastName");
+
+            // NOTE: this permanently deletes all stored fax numbers.
+            // Back up the column first if the data might ever be needed.
+            migrationBuilder.DropColumn(
+                name: "FaxNumber",
+                table: "Agents");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // Restores the column structure only; the fax numbers
+            // dropped in Up cannot be recovered and will be NULL.
+            migrationBuilder.AddColumn<string>(
+                name: "FaxNumber",
+                table: "Agents",
+                type: "text",
+                nullable: true);
+
+            migrationBuilder.RenameColumn(
+                name: "LastName",
+                table: "Agents",
+                newName: "Surname");
+        }
+    }
+}
+```

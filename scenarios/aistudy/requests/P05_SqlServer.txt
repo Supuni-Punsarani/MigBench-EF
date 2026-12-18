@@ -1,0 +1,25 @@
+I have an ASP.NET Core application using Entity Framework Core 10 with SQL Server. This is the current model:
+
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+
+namespace Study;
+
+public class Shipment
+{
+    public int Id { get; set; }
+    public string Reference { get; set; } = "";
+    public string Destination { get; set; } = "";
+    public string WeightKg { get; set; } = "";
+}
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Shipment> Shipments => Set<Shipment>();
+}
+
+I need this change: Change Shipment.WeightKg from string to decimal.
+
+Write the EF Core migration (a C# class with Up and Down methods, with the [DbContext] and [Migration] attributes). Return only the code.

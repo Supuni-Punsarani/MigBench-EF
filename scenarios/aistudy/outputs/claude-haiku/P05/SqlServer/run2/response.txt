@@ -1,0 +1,62 @@
+```csharp
+#nullable disable
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Study;
+
+namespace Study.Migrations
+{
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261218000000_ChangeShipmentWeightKgToDecimal")]
+    public partial class ChangeShipmentWeightKgToDecimal : Migration
+    {
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            // Add a temporary decimal column, convert the existing text values,
+            // then swap it into the WeightKg name. Rows with non-numeric text become 0.
+            migrationBuilder.AddColumn<decimal>(
+                name: "WeightKg_Decimal",
+                table: "Shipments",
+                type: "decimal(18,2)",
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.Sql(@"
+                UPDATE Shipments
+                SET WeightKg_Decimal = ISNULL(TRY_CONVERT(decimal(18,2), WeightKg), 0);");
+
+            migrationBuilder.DropColumn(
+                name: "WeightKg",
+                table: "Shipments");
+
+            migrationBuilder.RenameColumn(
+                name: "WeightKg_Decimal",
+                table: "Shipments",
+                newName: "WeightKg");
+        }
+
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<string>(
+                name: "WeightKg_Text",
+                table: "Shipments",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.Sql(@"
+                UPDATE Shipments
+                SET WeightKg_Text = CAST(WeightKg AS nvarchar(max));");
+
+            migrationBuilder.DropColumn(
+                name: "WeightKg",
+                table: "Shipments");
+
+            migrationBuilder.RenameColumn(
+                name: "WeightKg_Text",
+                table: "Shipments",
+                newName: "WeightKg");
+        }
+    }
+}
+```

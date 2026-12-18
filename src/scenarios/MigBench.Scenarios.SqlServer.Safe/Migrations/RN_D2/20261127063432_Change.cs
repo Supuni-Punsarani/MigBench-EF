@@ -1,0 +1,33 @@
+﻿using Doka.EntityFrameworkCore.SafeMigrations;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace MigBench.Scenarios.SqlServer.Safe.Migrations.RN_D2;
+
+/// <inheritdoc />
+public partial class Change : Migration
+{
+    // EDITED BY HAND (dropAdd)
+    /// <inheritdoc />
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+            migrationBuilder.DropColumnIfExists(name: "FullName", table: "Products");
+
+            migrationBuilder.AddColumnIfNotExistsFromModel(
+                operationFactory: static operationBuilder => operationBuilder.AddColumn<string>(
+                    name: "Name", table: "Products", type: "nvarchar(100)", maxLength: 100, nullable: true),
+                policy: global::Doka.EntityFrameworkCore.SafeMigrations.SafeMigrationPolicy.RepairIfSafe);
+    }
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+            migrationBuilder.DropColumnIfExists(name: "Name", table: "Products");
+
+            migrationBuilder.AddColumnIfNotExistsFromModel(
+                operationFactory: static operationBuilder => operationBuilder.AddColumn<string>(
+                    name: "FullName", table: "Products", type: "nvarchar(100)", maxLength: 100, nullable: true),
+                policy: global::Doka.EntityFrameworkCore.SafeMigrations.SafeMigrationPolicy.RepairIfSafe);
+    }
+}
