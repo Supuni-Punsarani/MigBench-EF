@@ -16,6 +16,7 @@
     <!-- Built together with this app, never referenced as code: the app starts it as a separate program. -->
     <ProjectReference Include="..\MigProbe.Eval\MigProbe.Eval.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\MigProbe.Live\MigProbe.Live.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\MigProbe.Trial\MigProbe.Trial.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

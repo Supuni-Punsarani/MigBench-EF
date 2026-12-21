@@ -47,6 +47,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RealData.Run", "RealData.Ru
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RealData.Study", "RealData.Study\RealData.Study.csproj", "{B96769A8-CEC6-4E76-90C4-6FA1359BEE65}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MigProbe.Trial", "MigProbe.Trial\MigProbe.Trial.csproj", "{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -285,6 +287,18 @@ Global
 		{B96769A8-CEC6-4E76-90C4-6FA1359BEE65}.Release|x64.Build.0 = Release|Any CPU
 		{B96769A8-CEC6-4E76-90C4-6FA1359BEE65}.Release|x86.ActiveCfg = Release|Any CPU
 		{B96769A8-CEC6-4E76-90C4-6FA1359BEE65}.Release|x86.Build.0 = Release|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Debug|x64.Build.0 = Debug|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Debug|x86.Build.0 = Debug|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Release|x64.ActiveCfg = Release|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Release|x64.Build.0 = Release|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Release|x86.ActiveCfg = Release|Any CPU
+		{4193E1C2-36FF-4436-9F96-C6E6A2A1590D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

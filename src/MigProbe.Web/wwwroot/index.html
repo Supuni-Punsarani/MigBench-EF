@@ -3,259 +3,262 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MigProbe · check a database migration before you run it</title>
+<title>MigProbe · rehearse a database migration before it touches real data</title>
+<meta name="description" content="Paste a SQL script or upload your project. MigProbe tells you whether a database migration will work, fail, or quietly change your data.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M8 17l5 5 11-12' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="url(#lg)"/><ellipse cx="16" cy="9.5" rx="8" ry="3.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 9.5v12c0 1.8 3.600 3.200 8 3.200M24 9.5v5M8 15.500c0 1.8 3.600 3.200 8 3.200" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M18.500 22.500l3 3 5.500-6" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
-  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.500A1.500 1.500 0 014.500 5H9l2 2.500h8.500A1.500 1.500 0 0121 9v8.500a1.500 1.500 0 01-1.500 1.500h-15A1.500 1.500 0 013 17.500z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></symbol>
-  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.700"/><path d="M8 10.500V8a4 4 0 018 0v2.500" fill="none" stroke="currentColor" stroke-width="1.700"/></symbol>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.500 9.500V20h11V9.500" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="1.700"/><path d="M5 6v12c0 1.7 3.100 3 7 3s7-1.300 7-3V6M5 12c0 1.7 3.100 3 7 3s7-1.300 7-3" fill="none" stroke="currentColor" stroke-width="1.700"/></symbol>
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5b4fc"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+  </defs>
+  <symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="url(#g1)"/><ellipse cx="16" cy="9.5" rx="8" ry="3.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 9.5v12c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.200v-12" fill="none" stroke="#fff" stroke-width="2"/><path d="M11.500 17l3.200 3.200 6-6.400" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="lock" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#eeedfd"/><rect x="11" y="18" width="18" height="13" rx="3" fill="#4f46e5"/><path d="M14.500 18v-3.500a5.500 5.500 0 0111 0V18" fill="none" stroke="#4f46e5" stroke-width="2.500"/><circle cx="20" cy="24.500" r="2" fill="#fff"/></symbol>
+  <symbol id="undo" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#e7f6e7"/><path d="M13 16h10a6 6 0 010 12H15" fill="none" stroke="#0a8a0a" stroke-width="2.800" stroke-linecap="round"/><path d="M17 11l-5 5 5 5" fill="none" stroke="#0a8a0a" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="eye" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#fff3d6"/><path d="M7 20s5-8 13-8 13 8 13 8-5 8-13 8S7 20 7 20z" fill="none" stroke="#b97800" stroke-width="2.600"/><circle cx="20" cy="20" r="4" fill="#b97800"/></symbol>
+  <symbol id="upload" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#eeedfd"/><path d="M28 38V19M20 26l8-8 8 8" fill="none" stroke="#4f46e5" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 40h22" stroke="#4f46e5" stroke-width="3.500" stroke-linecap="round"/></symbol>
 </svg>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#check"><svg width="30" height="30"><use href="#i-logo"/></svg><span>MigProbe</span></a>
-    <nav id="nav" aria-label="Sections">
-      <button data-tab="check">Check migration</button>
-      <button data-tab="history">History</button>
-      <button data-tab="dashboard">Dashboard</button>
-      <button data-tab="run">Benchmark</button>
-      <button data-tab="results">Results</button>
-      <button data-tab="help">Help</button>
+    <a class="brand" href="#top"><svg width="32" height="32"><use href="#logo"/></svg>MigProbe</a>
+    <nav aria-label="Main">
+      <a href="#bring">What you can bring</a>
+      <a href="#how">How it works</a>
+      <a href="#answers">The answers</a>
+      <a href="#faq">Questions</a>
+      <a href="research.html">Workbench</a>
+      <a class="cta" href="#try">Check my migration</a>
     </nav>
-    <span class="local-pill" title="This page runs on your computer only"><svg width="14" height="14"><use href="#i-lock"/></svg> Local · read-only</span>
   </div>
 </header>
 
-<div id="stale" class="stale" hidden>The page was updated but the program behind it is still the old one. Stop it (Ctrl+C in its window) and run <code>dotnet run --project src/MigProbe.Web</code> again, then reload.</div>
-
-<main class="wrap">
-
-<!-- ================================================================= CHECK -->
-<section id="tab-check">
-  <div class="hero" id="hero">
-    <h1>Know what a migration will do to your data <em>before</em> you run it</h1>
-    <p>Point MigProbe at your Entity Framework Core project and a copy of your database. It reads the data, changes nothing, and tells you whether the migration will work, fail, or silently alter values.</p>
-    <div class="hero-actions">
-      <button class="btn primary lg" id="heroStart">Check my project</button>
-      <button class="btn ghost lg" data-demo="dirty">Try the demo</button>
-      <button class="link" data-demo="clean">or the demo with clean data</button>
-    </div>
-    <div class="demo-note" id="demoNote"></div>
-  </div>
-
-  <ol class="stepper" id="stepper" aria-label="Progress">
-    <li data-step="1"><button type="button"><b>1</b><span>Project</span><small id="sum1">Which code</small></button></li>
-    <li data-step="2"><button type="button"><b>2</b><span>Database</span><small id="sum2">Which data</small></button></li>
-    <li data-step="3"><button type="button"><b>3</b><span>Result</span><small id="sum3">What happens</small></button></li>
-  </ol>
-
-  <!-- step 1 -->
-  <div class="card stage" id="step1">
-    <h2>Choose your project</h2>
-    <p class="muted">The <code>.csproj</code> file of the project that holds your <b>Migrations</b> folder.</p>
-    <label class="field" for="project">Project file</label>
-    <div class="input-row">
-      <input type="text" id="project" placeholder="C:\work\MyShop\MyShop.Data\MyShop.Data.csproj" autocomplete="off" spellcheck="false">
-      <button class="btn" id="browse" type="button"><svg width="16" height="16"><use href="#i-folder"/></svg> Browse…</button>
-    </div>
-    <div id="projectInfo" aria-live="polite"></div>
-    <div class="actions"><span class="spacer"></span><button class="btn primary" id="to2" disabled>Continue</button></div>
-  </div>
-
-  <!-- step 2 -->
-  <form class="card stage" id="step2" hidden novalidate>
-    <h2>Connect the database</h2>
-    <p class="muted">Use a <b>recent copy of production</b> or staging, not production itself. A read-only login is best.</p>
-
-    <div class="segmented" role="radiogroup" aria-label="Database type">
-      <label><input type="radio" name="provider" value="SqlServer" checked><span><svg width="16" height="16"><use href="#i-db"/></svg> SQL Server</span></label>
-      <label><input type="radio" name="provider" value="PostgreSql"><span><svg width="16" height="16"><use href="#i-db"/></svg> PostgreSQL</span></label>
-    </div>
-
-    <div class="mode">
-      <button type="button" data-mode="form">Fill in the details</button>
-      <button type="button" data-mode="paste">Paste a connection string</button>
-    </div>
-
-    <div id="modeForm" class="form-grid">
-      <label class="field wide">Server<input type="text" id="server" placeholder="localhost or db.mycompany.com" autocomplete="off" spellcheck="false"></label>
-      <label class="field">Port <span class="muted">optional</span><input type="text" id="port" inputmode="numeric" autocomplete="off"></label>
-      <div class="alert info small full" id="portHint" hidden>No port given: a SQL Server installed on this computer will answer. For SQL Server in Docker, enter port <b>1433</b>.</div>
-      <label class="field full">Database name<input type="text" id="database" placeholder="MyShop" autocomplete="off" spellcheck="false"></label>
-      <label class="field full" id="authRow">Sign in with
-        <select id="auth"><option value="password">User name and password</option><option value="windows">My Windows account</option></select></label>
-      <label class="field half cred">User name<input type="text" id="user" placeholder="migprobe_reader" autocomplete="off" spellcheck="false"></label>
-      <label class="field half cred">Password<span class="pw"><input type="password" id="password" autocomplete="off"><button type="button" class="link" id="showPw">Show</button></span></label>
-      <label class="check full" id="trustRow"><input type="checkbox" id="trust"> Trust the server certificate <span class="muted">(usually needed for local and test servers)</span></label>
-    </div>
-
-    <div id="modePaste" hidden>
-      <label class="field">Connection string<span class="pw"><input type="password" id="conn" autocomplete="off" spellcheck="false"><button type="button" class="link" id="showConn">Show</button></span></label>
-      <div class="muted small" id="connHint"></div>
-    </div>
-
-    <div id="testResult" aria-live="polite"></div>
-    <p class="muted small remember">Remembered on this computer: project, server, database and user name. The password is never saved.</p>
-
-    <div class="actions">
-      <button class="btn ghost" type="button" data-step-back="1">Back</button>
-      <span class="spacer"></span>
-      <button class="btn" type="button" id="testBtn">Test connection</button>
-      <button class="btn primary" type="submit" id="checkBtn">Check migration</button>
-    </div>
-  </form>
-
-  <!-- step 3 -->
-  <div id="step3" hidden>
-    <div class="card running" id="running" hidden>
-      <div class="spinner" aria-hidden="true"></div>
-      <h2>Checking your migration…</h2>
-      <ul class="phases">
-        <li id="ph1">Building the project</li>
-        <li id="ph2">Reading the database (SELECT only)</li>
-        <li id="ph3">Preparing the answer</li>
-      </ul>
-    </div>
-    <div id="checkMsg"></div>
-    <div id="report"></div>
-    <details class="card log-card" id="logCard" hidden><summary>Technical log</summary><pre class="log" id="checkLog"></pre></details>
-  </div>
-
-  <div class="features" id="features">
-    <div><b>Read-only</b><p>Only SELECT queries, each inside a transaction that is rolled back. The migration is never applied.</p></div>
-    <div><b>Stays on your computer</b><p>Nothing is uploaded. Your password is held in memory while the check runs, then dropped.</p></div>
-    <div><b>Four clear answers</b><p>Safe, will fail, changes data silently, or cannot tell. With row counts and what to do next.</p></div>
-  </div>
-</section>
-
-<!-- ================================================================= HISTORY -->
-<section id="tab-history" hidden>
-  <div class="page-head"><h1>History</h1><input type="search" id="histSearch" placeholder="Search project or database" aria-label="Search history"></div>
-  <p class="muted">Every finished check on this computer. Connection strings are never stored.</p>
-  <div class="card flush" id="history"></div>
-</section>
-
-<!-- ================================================================= DASHBOARD -->
-<section id="tab-dashboard" hidden>
-  <div class="page-head"><h1>Benchmark dashboard</h1><label class="muted small">Run <select id="dashRun"></select></label></div>
-  <p class="muted">How well MigProbe v1 did on the research benchmark scenarios (not on your own projects).</p>
-  <div id="dash"><div class="card muted">Loading…</div></div>
-  <h2>Status</h2>
-  <div class="grid" id="status"></div>
-</section>
-
-<!-- ================================================================= BENCHMARK -->
-<section id="tab-run" hidden>
-  <div class="page-head"><h1>Benchmark scenarios</h1><label class="muted small">Scenario set <select id="set"></select></label></div>
-  <p class="muted">Pick a scenario, see what it changes, then run MigProbe on its clean, boundary and dirty data. Each run creates throwaway databases in the Docker containers and removes them afterwards. <span id="setNote"></span></p>
-  <div class="two">
-    <div class="card list" id="scenarioList" aria-label="Scenarios"></div>
+<main id="top">
+<section class="hero">
+  <div class="wrap hero-in">
     <div>
-      <div class="card" id="detail"><p class="muted">Choose a scenario on the left.</p></div>
-      <div class="card">
-        <div class="row">
-          <label class="check"><input type="checkbox" id="pSql" checked> SQL Server</label>
-          <label class="check"><input type="checkbox" id="pPg" checked> PostgreSQL</label>
-          <span class="spacer"></span>
-          <button class="btn primary" id="runOne" disabled>Run this scenario</button>
-          <button class="btn" id="runAll">Run the whole set</button>
-        </div>
-        <div id="guard" class="alert warn" hidden>
-          This set is not the development set. Run it once, with the frozen version, on the whole set. Type <b>RUN ONCE</b> to confirm:
-          <input type="text" id="confirm" size="10" autocomplete="off">
-          <label>Result folder <input type="text" id="folderName" value="migprobe-eval" size="22"></label>
-        </div>
-        <div id="runMsg"></div>
+      <span class="eyebrow">● Runs on your computer · nothing is uploaded to the internet</span>
+      <h1>Know what a migration will do to your <em>data</em> before you run it.</h1>
+      <p class="lead">Paste a SQL script, drop a file, or upload your project. MigProbe tells you, in plain words, whether the change will work, fail, or quietly change your data.</p>
+      <div class="actions">
+        <a class="btn primary big" href="#try">Check my migration</a>
+        <button class="btn big" type="button" id="heroExample">Try an example first</button>
       </div>
-      <div class="card" id="logBox" hidden><h3>Progress</h3><pre class="log" id="log" aria-live="polite"></pre><div id="after"></div></div>
+      <p class="fine">Works with SQL Server and PostgreSQL. A research prototype: it helps you decide, it does not replace your backups.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 520 420" role="img">
+        <ellipse cx="260" cy="392" rx="200" ry="14" fill="#4f46e5" opacity=".1"/>
+        <!-- database -->
+        <g class="float">
+          <path d="M70 110v110c0 22 40 38 90 38s90-16 90-38V110" fill="url(#g2)"/>
+          <ellipse cx="160" cy="110" rx="90" ry="34" fill="#c7d2fe"/>
+          <ellipse cx="160" cy="110" rx="90" ry="34" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
+          <path d="M70 160c0 22 40 38 90 38s90-16 90-38M70 200c0 22 40 38 90 38s90-16 90-38" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>
+          <circle cx="98" cy="178" r="5" fill="#fff"/><circle cx="98" cy="218" r="5" fill="#fff"/>
+        </g>
+        <!-- script -->
+        <g class="float b">
+          <rect x="258" y="46" width="200" height="250" rx="16" fill="#fff" stroke="#e3e5f0" stroke-width="2"/>
+          <rect x="258" y="46" width="200" height="40" rx="16" fill="#4f46e5"/><rect x="258" y="70" width="200" height="16" fill="#4f46e5"/>
+          <circle cx="280" cy="66" r="5" fill="#fff" opacity=".8"/><circle cx="298" cy="66" r="5" fill="#fff" opacity=".6"/><circle cx="316" cy="66" r="5" fill="#fff" opacity=".4"/>
+          <rect x="278" y="106" width="70" height="9" rx="4" fill="#4f46e5"/><rect x="356" y="106" width="60" height="9" rx="4" fill="#c7d2fe"/>
+          <rect x="278" y="128" width="40" height="9" rx="4" fill="#a5b4fc"/><rect x="326" y="128" width="96" height="9" rx="4" fill="#e3e5f0"/>
+          <rect x="278" y="150" width="90" height="9" rx="4" fill="#e3e5f0"/><rect x="376" y="150" width="44" height="9" rx="4" fill="#c7d2fe"/>
+          <rect x="278" y="172" width="56" height="9" rx="4" fill="#4f46e5"/><rect x="342" y="172" width="78" height="9" rx="4" fill="#e3e5f0"/>
+          <rect x="278" y="200" width="144" height="40" rx="10" fill="#fff3d6"/>
+          <path d="M296 230l10-18 10 18z" fill="#e39b00"/><rect x="305" y="219" width="2.500" height="6" fill="#fff"/><rect x="305" y="227" width="2.500" height="2.500" fill="#fff"/>
+          <rect x="326" y="215" width="80" height="8" rx="4" fill="#e8c36a"/><rect x="326" y="228" width="50" height="8" rx="4" fill="#f0d796"/>
+          <rect x="278" y="256" width="144" height="10" rx="5" fill="#e3e5f0"/>
+        </g>
+        <!-- arrow -->
+        <path d="M256 190c-20 0-26 10-40 10" fill="none" stroke="#4f46e5" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+        <!-- verdict badge -->
+        <g class="float c">
+          <circle cx="410" cy="318" r="52" fill="#0ca30c" opacity=".12"/>
+          <circle cx="410" cy="318" r="38" fill="#0ca30c"/>
+          <path d="M392 318l12 12 22-24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <!-- magnifier -->
+        <g class="float b"><circle cx="108" cy="318" r="30" fill="#fff" stroke="#4f46e5" stroke-width="6"/><path d="M130 340l26 26" stroke="#4f46e5" stroke-width="9" stroke-linecap="round"/><path d="M94 318h28M108 304v28" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round" opacity=".0"/><circle cx="108" cy="318" r="13" fill="#eeedfd"/></g>
+      </svg>
+    </div>
+  </div>
+  <div class="wrap trust">
+    <div><svg width="40" height="40"><use href="#lock"/></svg><p><b>Stays on your computer</b><span>This page and its engine run locally. Your script and your data are never sent anywhere.</span></p></div>
+    <div><svg width="40" height="40"><use href="#undo"/></svg><p><b>Everything is rolled back</b><span>A SQL script is rehearsed inside one transaction and then undone. The copy ends as it began.</span></p></div>
+    <div><svg width="40" height="40"><use href="#eye"/></svg><p><b>Plain-words answers</b><span>Will it work, fail, or silently change values? How many rows? What do I do next?</span></p></div>
+  </div>
+</section>
+
+<section class="block" id="bring">
+  <div class="wrap">
+    <div class="head"><h2>Bring whatever you have</h2><p>People arrive with different things in hand. Pick the one that looks like yours; MigProbe recognises it and tells you what happens next.</p></div>
+    <div class="grid c4">
+      <article class="card opt">
+        <div class="pic"><svg viewBox="0 0 120 90" width="150"><rect x="14" y="8" width="92" height="74" rx="10" fill="#fff" stroke="#c7d2fe" stroke-width="2.500"/><rect x="26" y="22" width="40" height="6" rx="3" fill="#4f46e5"/><rect x="26" y="36" width="68" height="6" rx="3" fill="#c7d2fe"/><rect x="26" y="50" width="52" height="6" rx="3" fill="#c7d2fe"/><rect x="26" y="64" width="30" height="6" rx="3" fill="#a5b4fc"/><path d="M96 70l10-10-4-4-10 10-2 6z" fill="#e39b00"/></svg></div>
+        <span class="tag run">Rehearsed on a copy</span>
+        <h3>Paste SQL or any text</h3>
+        <p>A script from a colleague, a chat answer, a ticket. Code blocks inside longer text are found for you.</p>
+      </article>
+      <article class="card opt">
+        <div class="pic"><svg viewBox="0 0 120 90" width="150"><path d="M30 8h44l22 22v52a4 4 0 01-4 4H30a4 4 0 01-4-4V12a4 4 0 014-4z" fill="#fff" stroke="#c7d2fe" stroke-width="2.500"/><path d="M74 8v22h22" fill="#eeedfd" stroke="#c7d2fe" stroke-width="2.500"/><text x="60" y="64" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="800" font-size="17" fill="#4f46e5">.sql</text></svg></div>
+        <span class="tag run">Rehearsed on a copy</span>
+        <h3>Drop a .sql or .txt file</h3>
+        <p>Exported migration scripts, <code>dotnet ef migrations script</code> output, or any plain text file.</p>
+      </article>
+      <article class="card opt">
+        <div class="pic"><svg viewBox="0 0 120 90" width="150"><path d="M14 30a6 6 0 016-6h22l8 9h44a6 6 0 016 6v34a6 6 0 01-6 6H20a6 6 0 01-6-6z" fill="#c7d2fe"/><rect x="48" y="40" width="26" height="36" rx="4" fill="#fff" stroke="#4f46e5" stroke-width="2.500"/><path d="M60 40v36M48 52h12M60 60h14" stroke="#4f46e5" stroke-width="2.500"/></svg></div>
+        <span class="tag read">Predicted, read-only</span>
+        <h3>Upload your EF Core project</h3>
+        <p>Zip the folder with your .csproj and Migrations. MigProbe builds it and predicts from your real data.</p>
+      </article>
+      <article class="card opt">
+        <div class="pic"><svg viewBox="0 0 120 90" width="150"><ellipse cx="60" cy="24" rx="34" ry="12" fill="#c7d2fe"/><path d="M26 24v40c0 7 15 12 34 12s34-5 34-12V24" fill="#a5b4fc"/><path d="M26 44c0 7 15 12 34 12s34-5 34-12" fill="none" stroke="#fff" stroke-width="3"/><path d="M92 14l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z" fill="#e39b00"/></svg></div>
+        <span class="tag">Nothing to prepare</span>
+        <h3>Start from an example</h3>
+        <p>No files yet? Load a sample script and a demo shop database to see how an answer looks.</p>
+      </article>
     </div>
   </div>
 </section>
 
-<!-- ================================================================= RESULTS -->
-<section id="tab-results" hidden>
-  <div class="page-head"><h1>Results</h1></div>
-  <p class="muted">Every finished benchmark run. Open one to see accuracy, every record, and where the tool was wrong or unsure.</p>
-  <div class="two">
-    <div class="card list" id="resultList"></div>
-    <div id="resultView"><div class="card muted">Choose a run.</div></div>
+<section class="block" id="try">
+  <div class="wrap">
+    <div class="head"><h2>Check your migration</h2><p>Three short steps. You can go back at any point.</p></div>
+    <ol class="stepper" id="stepper" aria-label="Progress">
+      <li class="now"><i>1</i><span>Your migration</span></li>
+      <li><i>2</i><span>Your database</span></li>
+      <li><i>3</i><span>The answer</span></li>
+    </ol>
+
+    <!-- step 1 -->
+    <div class="panel" id="p1">
+      <div class="card">
+        <h3>1 · What do you want to check?</h3>
+        <p class="sub">Drop a file, paste text, or load an example. MigProbe works out what it is.</p>
+        <label class="drop" id="drop" for="file">
+          <svg width="56" height="56"><use href="#upload"/></svg>
+          <b>Drop a file here, or click to choose</b>
+          <span>.sql · .txt · .cs · .zip of your project · any text file</span>
+        </label>
+        <input type="file" id="file" class="sr" accept=".sql,.txt,.cs,.zip,.log,.md,.json,text/*">
+        <div class="or">or paste text</div>
+        <label class="f sr" for="paste">Paste your SQL script or any text</label>
+        <textarea id="paste" spellcheck="false" placeholder="ALTER TABLE Customers ALTER COLUMN Phone nvarchar(10) NULL;&#10;&#10;Anything works: a script, a chat answer with a code block, a ticket. MigProbe looks for the SQL."></textarea>
+        <div class="examples">Examples:
+          <button type="button" class="chipbtn" data-ex="phone">Shorten a column</button>
+          <button type="button" class="chipbtn" data-ex="trim">Trim nicknames</button>
+          <button type="button" class="chipbtn" data-ex="add">Add a column</button>
+        </div>
+        <div id="seen" aria-live="polite"></div>
+        <div class="nav-row"><button class="btn" type="button" id="clear1">Clear</button><span class="spacer"></span><button class="btn primary" type="button" id="next1" disabled>Continue →</button></div>
+      </div>
+    </div>
+
+    <!-- step 2 -->
+    <div class="panel" id="p2" hidden>
+      <div class="card">
+        <h3>2 · Which database?</h3>
+        <p class="sub" id="p2sub"></p>
+        <div id="srcChoice" class="choice">
+          <label><input type="radio" name="src" value="own" checked><div><b>My own database</b><span>A copy or test database that you can reach from this computer.</span></div></label>
+          <label><input type="radio" name="src" value="demo"><div><b>The demo shop database</b><span>Five customers, four orders. Needs Docker running. Nothing of yours is touched.</span></div></label>
+        </div>
+        <div id="demoBox" hidden>
+          <div class="choice">
+            <label><input type="radio" name="demodata" value="dirty" checked><div><b>Messy data</b><span>A long phone number, a duplicate e-mail, an order with no customer. Shows problems.</span></div></label>
+            <label><input type="radio" name="demodata" value="clean"><div><b>Tidy data</b><span>Nothing odd in it. Shows what a clean answer looks like.</span></div></label>
+          </div>
+        </div>
+        <div id="ownBox">
+          <div class="choice">
+            <label><input type="radio" name="prov" value="SqlServer" checked><div><b>SQL Server</b></div></label>
+            <label><input type="radio" name="prov" value="PostgreSql"><div><b>PostgreSQL</b></div></label>
+          </div>
+          <div class="form" id="fields">
+            <div><label class="f" for="srv">Server</label><input id="srv" type="text" placeholder="localhost" autocomplete="off"></div>
+            <div><label class="f" for="prt">Port <small>(optional)</small></label><input id="prt" type="text" placeholder="1433" autocomplete="off" inputmode="numeric"></div>
+            <div class="full"><label class="f" for="dbn">Database name</label><input id="dbn" type="text" placeholder="MyShop_copy" autocomplete="off"></div>
+            <div id="authRow" class="full"><label class="f" for="auth">Sign in with</label><select id="auth"><option value="sql">A user name and password</option><option value="windows">My Windows account</option></select></div>
+            <div id="userRow"><label class="f" for="usr">User name</label><input id="usr" type="text" autocomplete="off"></div>
+            <div id="passRow"><label class="f" for="pwd">Password <small>(kept in memory, never saved)</small></label><input id="pwd" type="password" autocomplete="new-password"></div>
+            <div class="full"><label><input type="checkbox" id="trust" checked> Trust the server's certificate <small>(usual for a local or test server)</small></label></div>
+          </div>
+          <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">I would rather paste a connection string</summary>
+            <label class="f sr" for="cs">Connection string</label><input id="cs" type="text" style="margin-top:8px" placeholder="Server=localhost;Database=MyShop_copy;User Id=...;Password=..." autocomplete="off"></details>
+          <div class="testline"><button class="btn small" type="button" id="test">Test the connection</button> <span id="testOut"></span></div>
+        </div>
+        <div id="projBox" hidden></div>
+        <label class="confirm" id="confirmBox" hidden><input type="checkbox" id="confirm"><span><b>This is a copy or test database, not production.</b><br>To find out what really happens, MigProbe runs your script on it, then undoes everything. It is safe on a copy; never point it at a live database.</span></label>
+        <div id="p2msg" aria-live="polite"></div>
+        <div class="nav-row"><button class="btn" type="button" id="back2">← Back</button><span class="spacer"></span><button class="btn primary big" type="button" id="go">Check it</button></div>
+      </div>
+    </div>
+
+    <!-- step 3 -->
+    <div class="panel" id="p3" hidden>
+      <div id="running" class="card progress" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <h3 id="runTitle">Working on it…</h3>
+        <p class="sub" id="runSub">This usually takes a few seconds. A project build can take a minute the first time.</p>
+        <div class="phases" id="phases"></div>
+        <details style="margin-top:18px"><summary style="cursor:pointer">Show technical log</summary><pre class="log" id="log"></pre></details>
+      </div>
+      <div id="result"></div>
+    </div>
   </div>
 </section>
 
-<!-- ================================================================= HELP -->
-<section id="tab-help" class="help" hidden>
-  <div class="page-head"><h1>Help</h1></div>
+<section class="block alt" id="how">
+  <div class="wrap">
+    <div class="head"><h2>What a typical check looks like</h2><p>This is what people do with MigProbe, from the moment a migration lands on their desk.</p></div>
+    <div class="story">
+      <div><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#eeedfd"/><rect x="20" y="14" width="24" height="32" rx="4" fill="#fff" stroke="#4f46e5" stroke-width="2.500"/><path d="M25 24h14M25 30h14M25 36h8" stroke="#a5b4fc" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="46" r="9" fill="#e39b00"/><path d="M44 41v6M44 50v.5" stroke="#fff" stroke-width="2.800" stroke-linecap="round"/></svg><span class="no">Step 1</span><h4>A migration arrives</h4><p>Someone hands you a script, or your project has a new migration waiting to be applied.</p></div>
+      <div><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#eeedfd"/><path d="M32 42V22M24 29l8-8 8 8" fill="none" stroke="#4f46e5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 46h24" stroke="#4f46e5" stroke-width="4" stroke-linecap="round"/></svg><span class="no">Step 2</span><h4>You give it to MigProbe</h4><p>Paste it, drop the file, or upload the project. Point it at a copy of your database.</p></div>
+      <div><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#eeedfd"/><ellipse cx="32" cy="22" rx="14" ry="6" fill="#a5b4fc"/><path d="M18 22v18c0 3.300 6.300 6 14 6s14-2.700 14-6V22" fill="#c7d2fe"/><path d="M26 34l5 5 9-10" fill="none" stroke="#4f46e5" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="no">Step 3</span><h4>It tries it safely</h4><p>A script is run and undone on the copy. A project is predicted by reading, never writing.</p></div>
+      <div><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fff3d6"/><path d="M32 16l16 28H16z" fill="#e39b00"/><path d="M32 26v9M32 39v.5" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/></svg><span class="no">Step 4</span><h4>You read the answer</h4><p>Works, fails, or changes data, with the rows affected and what to do about each.</p></div>
+      <div><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#e7f6e7"/><path d="M18 33l9 9 19-20" fill="none" stroke="#0a8a0a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="no">Step 5</span><h4>Fix, re-check, ship</h4><p>Clean the data or change the script, check again, back up, then apply it for real.</p></div>
+    </div>
+  </div>
+</section>
 
-  <div class="card"><h2>Using it on a real project</h2><ol>
-    <li><b>Write the migration</b> the normal way (<code>dotnet ef migrations add ...</code>). Do not apply it yet.</li>
-    <li><b>Get realistic data.</b> Restore a recent production backup to a test server, or use staging. The same migration is safe on clean data and fails on messy data.</li>
-    <li><b>Check migration:</b> choose the project, then connect that copy.</li>
-    <li><b>Read the answer.</b> Fix the data or the migration, and check again.</li>
-    <li><b>Repeat before the real deployment</b> against the freshest copy, because new rows can change the answer.</li>
-  </ol></div>
+<section class="block" id="answers">
+  <div class="wrap">
+    <div class="head"><h2>The four answers</h2><p>Every check ends in one of these. Nothing is hidden behind a score.</p></div>
+    <div class="grid c4">
+      <article class="card out"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#e7f6e7"/><circle cx="42" cy="42" r="28" fill="#0ca30c"/><path d="M29 43l9 9 17-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Safe</h3><p>It runs and no stored value changes.</p></article>
+      <article class="card out"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#fcebeb"/><circle cx="42" cy="42" r="28" fill="#d03b3b"/><path d="M32 32l20 20M52 32L32 52" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg><h3>Will fail</h3><p>The database stops it with an error. It also tells you why and what to fix.</p></article>
+      <article class="card out"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#fff3d6"/><path d="M42 12L74 68H10z" fill="#e39b00"/><path d="M42 33v18M42 58v1" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg><h3>Changes data</h3><p>It succeeds without an error, but some values are altered or lost. The dangerous one.</p></article>
+      <article class="card out"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#edeef3"/><circle cx="42" cy="42" r="28" fill="#6b6f85"/><path d="M34 35a8 8 0 1115 3c-2 3-7 4-7 9M42 56v.5" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/></svg><h3>Cannot tell</h3><p>Part of it is outside what MigProbe can judge. You are told which part.</p></article>
+    </div>
+    <div class="stats" aria-label="How well it did in testing">
+      <div><b>235 / 240</b><span>benchmark checks correct</span></div>
+      <div><b>3</b><span>“cannot tell” (honest)</span></div>
+      <div><b>2</b><span>wrong answers, reported openly</span></div>
+      <div><b>23 / 24</b><span>real-data cases matched</span></div>
+    </div>
+  </div>
+</section>
 
-  <div class="card"><h2>The four answers</h2><div class="grid">
-    <div><span class="chip Safe">✓ Safe</span><p class="small">The migration runs and every stored value stays as it is.</p></div>
-    <div><span class="chip LoudFailure">✕ Will fail</span><p class="small">The database stops the migration with an error. Example: a new unique index over duplicate values.</p></div>
-    <div><span class="chip SilentDataChange">≈ Changes data</span><p class="small">The migration succeeds but values change or disappear. Example: 10.5555 rounded to 10.56.</p></div>
-    <div><span class="chip Unknown">? Cannot tell</span><p class="small">MigProbe has no rule for this case and says so instead of guessing. Check it by hand.</p></div>
-  </div></div>
-
-  <div class="card"><h2>Create a read-only login (recommended)</h2>
-    <p class="small muted">MigProbe only sends SELECT queries, but a read-only login guarantees it at the database. Replace the placeholders.</p>
-<pre class="sql">-- SQL Server (run on the copy)
-CREATE LOGIN migprobe_reader WITH PASSWORD = '&lt;a strong password&gt;';
-CREATE USER migprobe_reader FOR LOGIN migprobe_reader;
-ALTER ROLE db_datareader ADD MEMBER migprobe_reader;
-
--- PostgreSQL
-CREATE ROLE migprobe_reader LOGIN PASSWORD '&lt;a strong password&gt;';
-GRANT CONNECT ON DATABASE myshop TO migprobe_reader;
-GRANT USAGE ON SCHEMA public TO migprobe_reader;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO migprobe_reader;</pre></div>
-
-  <div class="card"><h2>What it needs, and what it cannot do</h2><ul>
-    <li>An <b>EF Core 10</b> project on <b>SQL Server</b> or <b>PostgreSQL</b>. Older or much newer EF versions may not load.</li>
-    <li>The DbContext needs a public constructor that takes <code>DbContextOptions&lt;YourContext&gt;</code>.</li>
-    <li>It judges the <b>pending</b> migrations only: those not yet in the database's <code>__EFMigrationsHistory</code>.</li>
-    <li>It covers six kinds of change: shortening text, reducing number precision, making a column required, adding unique / foreign key / check rules, changing a column type, and dropping or renaming. Anything else, such as raw SQL, is <b>Cannot tell</b>.</li>
-    <li>It does <b>not</b> estimate how long a migration will run or what it will lock, and it looks only at the data as it is now.</li>
-    <li><b>It is a research prototype.</b> Its rules were built and tested on benchmark scenarios, not on a wide range of real projects. Treat "Safe" as strong evidence, not a guarantee, and keep your backups and review.</li>
-    <li><b>Your project is built</b> with <code>dotnet build</code>, which runs the project's own build steps. Only check projects you trust.</li>
-  </ul></div>
-
-  <div class="card"><h2>Use it from a script or CI</h2>
-    <p class="small">The exit code is the answer: 0 safe, 10 changes data, 20 will fail, 30 cannot tell, 2 error.</p>
-<pre class="sql">$env:MY_CONN = "Server=...;Database=...;..."
-dotnet run --project src/MigProbe.Live -- check --assembly path\to\MyShop.Data.dll --provider SqlServer --connection-env MY_CONN --out check.json</pre></div>
-
-  <div class="card"><h2>If something goes wrong</h2><ul>
-    <li><b>The project did not build:</b> run <code>dotnet build</code> on it yourself and fix the errors shown.</li>
-    <li><b>Cannot connect:</b> use <b>Test connection</b>; check the server name, port, user and password.</li>
-    <li><b>Certificate error:</b> tick <b>Trust the server certificate</b> for a local or test server.</li>
-    <li><b>Demo fails:</b> start Docker Desktop and wait until both database lights are green on the Dashboard.</li>
-  </ul></div>
+<section class="block alt" id="faq">
+  <div class="wrap" style="max-width:820px">
+    <div class="head"><h2>Questions people ask</h2></div>
+    <details class="faq"><summary>Is my data or my script sent anywhere?</summary><p>No. The page and the engine run on your own computer (address 127.0.0.1) and only talk to the database you choose. Nothing goes to the internet.</p></details>
+    <details class="faq"><summary>Will it change my database?</summary><p>An EF Core project is checked by reading only (SELECT queries). A SQL script is different: to find out what really happens, it is run inside a transaction on the database you point it at, and then rolled back. That is why it must be a copy or a test database, and why you have to confirm it. The tool also checks afterwards that the table sizes are unchanged.</p></details>
+    <details class="faq"><summary>What kinds of text can I paste?</summary><p>SQL scripts for SQL Server (with GO separators) or PostgreSQL. If you paste a longer text, such as a chat answer or a ticket, MigProbe takes the SQL code blocks from it. A C# migration file alone is not enough, because the answer depends on your model: zip the project instead.</p></details>
+    <details class="faq"><summary>What does “cannot tell” mean for my project?</summary><p>When a migration contains hand-written SQL, MigProbe's read-only prediction cannot judge it. Paste that SQL as a script and rehearse it on a copy instead; that measures the real result.</p></details>
+    <details class="faq"><summary>Is a “Safe” answer a guarantee?</summary><p>No. It describes your data copy as it is now. Production data can differ, so check against a recent copy, keep your normal backup, and re-check if data changes. In testing, 2 of 240 answers were wrong, and they are reported openly.</p></details>
+    <details class="faq"><summary>What is the Workbench?</summary><p>The older, more technical view: benchmark scenarios, history of checks, dashboards and result files. Use it for research work; use this page for everyday checks.</p></details>
+  </div>
 </section>
 </main>
 
-<footer class="wrap">MigProbe v1 research prototype · runs on your computer only</footer>
+<footer><div class="wrap"><span><b>MigProbe</b> · research prototype for checking EF Core and SQL migrations on SQL Server 2022 and PostgreSQL 16.</span><span><a href="research.html">Workbench &amp; history</a></span></div></footer>
 
-<!-- folder browser -->
-<dialog id="browser" aria-label="Choose a project file">
-  <div class="dlg-head"><h2>Choose a project file</h2><button class="btn ghost" id="closeBrowser" type="button" aria-label="Close">✕</button></div>
-  <div class="path-bar"><button class="btn" id="upBtn" type="button">↑ Up</button><input type="text" id="browsePath" aria-label="Current folder" spellcheck="false"></div>
-  <div class="dlg-body"><aside id="shortcuts"></aside><div id="entries"></div></div>
-  <p class="muted small" id="browseNote">Open folders until you see your <code>.csproj</code> file, then click it.</p>
-</dialog>
-
-<script src="app.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

@@ -28,7 +28,8 @@ These come from one run on two engines and small, single-purpose scenarios; they
 | Path | Contents |
 |---|---|
 | `src/MigProbe` | the preflight library (rules, projection, read-only database access) |
-| `src/MigProbe.Web` | local browser interface (check a project, history, dashboard) |
+| `src/MigProbe.Web` | local browser interface (paste SQL, drop a file or upload a project zip; history, dashboard) |
+| `src/MigProbe.Trial` | rehearses a SQL script on a copy of a database and rolls it back (a measurement, not a prediction) |
 | `src/MigProbe.Live` | command line: `MigProbe.Live check ...` |
 | `src/MigProbe.Eval`, `src/MigBench.Runner` | benchmark runners and ground-truth executor |
 | `src/MigProbe.Timing` | analysis time by table size |
@@ -61,7 +62,13 @@ In the browser:
 dotnet run --project src/MigProbe.Web
 ```
 
-Open http://127.0.0.1:5088, choose **Try the demo**, or **Check my project** and select your `.csproj` and a database. The tool only runs `SELECT` queries and never changes the database. It looks for the database password in `MIGPROBE_SQLSERVER` / `MIGPROBE_POSTGRES` or in your local `docker/docker-compose.yml`.
+Open http://127.0.0.1:5088. There are three ways in:
+
+- **Paste SQL or any text, or drop a `.sql` / `.txt` file.** The script is *rehearsed on a copy* of your database: run in one transaction, compared table by table, then rolled back. Use a copy or test database, never production; the page asks you to confirm.
+- **Upload a zip of your EF Core project.** The project is built and its pending migrations are *predicted* by reading the data (`SELECT` only; nothing is changed).
+- **Try an example.** Uses a demo database in two Docker containers of the app's own (`migprobe-demo-sqlserver`, `migprobe-demo-postgres`), created on first use. Docker Desktop must be running. Their generated passwords stay in `docker/demo.local.json`, which is not committed.
+
+The older technical view (history, dashboard, benchmark) is at `/research.html`.
 
 From the command line:
 

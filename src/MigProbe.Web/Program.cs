@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -13,6 +14,7 @@ var root = FindRoot();
 var builder = WebApplication.CreateBuilder(args);
 var port = Environment.GetEnvironmentVariable("MIGPROBE_WEB_PORT") ?? "5088";
 builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 250L * 1024 * 1024);
 var app = builder.Build();
 
 // Local-only: refuse other host names (DNS rebinding) and require a custom header on every POST, which a
@@ -24,7 +26,8 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.MapGet("/favicon.ico", () => Results.NoContent());
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache" });
 
 var jobs = new ConcurrentDictionary<string, Job>();
 var folderName = new Regex(@"^migprobe-[A-Za-z0-9._-]{1,60}$");
@@ -174,7 +177,7 @@ app.MapPost("/api/check", (CheckRequest request) =>
 
     var job = new Job { Id = Guid.NewGuid().ToString("N")[..8], Folder = "" };
     jobs[job.Id] = job;
-    var secrets = new[] { connection, request.Connection?.Trim(), request.Fields?.Password }.OfType<string>().ToArray();
+    var secrets = new[] { connection, request.Connection?.Trim(), request.Fields?.Password }.OfType<string>().Concat(demo is null ? [] : DemoEngine.SecretsFor(root)).ToArray();
 
     StartJob(job, async () =>
     {
@@ -195,11 +198,16 @@ app.MapPost("/api/check", (CheckRequest request) =>
         }
 
         var live = new List<string> { "run", "--no-build", "--project", "src/MigProbe.Live", "--" };
+        Dictionary<string, string?>? demoEnv = null;
         if (demo is not null)
         {
+            string server;
+            try { server = await DemoEngine.EnsureAsync(root, provider, job.Add); }
+            catch (InvalidOperationException e) { job.Fail(e.Message); return; }
+            demoEnv = DemoEnvironment(provider, server);
             job.Add($"Preparing the demo database ({demo} data) on {provider}...");
-            if (await Exec(job, [.. live, "demo-setup", "--assembly", assembly, "--provider", provider, "--data", demo], null, secrets) != 0)
-            { job.Fail("The demo database could not be created. Is Docker running?"); return; }
+            if (await Exec(job, [.. live, "demo-setup", "--assembly", assembly, "--provider", provider, "--data", demo], demoEnv, secrets) != 0)
+            { job.Fail("The demo database could not be created."); return; }
         }
 
         job.Add("Step 2 of 2: reading the database (SELECT only) and predicting...");
@@ -209,7 +217,7 @@ app.MapPost("/api/check", (CheckRequest request) =>
         else { checkArgs.Add("--connection-env"); checkArgs.Add(ConnectionVariable); }
         if (!string.IsNullOrWhiteSpace(request.Context)) { checkArgs.Add("--context"); checkArgs.Add(request.Context); }
 
-        var env = demo is null ? new Dictionary<string, string?> { [ConnectionVariable] = connection } : null;
+        var env = demo is null ? new Dictionary<string, string?> { [ConnectionVariable] = connection } : demoEnv;
         job.ExitCode = await Exec(job, checkArgs, env, secrets);
         if (job.ExitCode is not (0 or 10 or 20 or 30) || !File.Exists(resultFile))
         { job.Fail(job.LastLine ?? "The check could not be completed."); return; }
@@ -222,6 +230,137 @@ app.MapPost("/api/check", (CheckRequest request) =>
         var file = $"check-{DateTime.Now:yyyyMMdd-HHmmss}.json";
         File.WriteAllText(Path.Combine(folderPath, file), report.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         report["file"] = file;
+        job.Result = report.ToJsonString();
+        try { Directory.Delete(work, true); } catch { }
+    });
+    return Results.Ok(new { id = job.Id });
+});
+
+// ---- upload a project (zip) ------------------------------------------------------------------------
+
+var uploads = Path.Combine(Path.GetTempPath(), "migprobe-web", "uploads");
+try
+{
+    if (Directory.Exists(uploads))
+        foreach (var old in Directory.GetDirectories(uploads).Where(d => Directory.GetCreationTime(d) < DateTime.Now.AddDays(-1)))
+            try { Directory.Delete(old, true); } catch { }
+}
+catch { }
+
+app.MapPost("/api/upload-project", async (HttpRequest http) =>
+{
+    if (!http.HasFormContentType) return Results.BadRequest("Send the project as a .zip file.");
+    var form = await http.ReadFormAsync();
+    var file = form.Files["file"];
+    if (file is null || file.Length == 0) return Results.BadRequest("No file was received.");
+    if (!file.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return Results.BadRequest("Please upload a .zip of your project folder.");
+
+    var id = Guid.NewGuid().ToString("N")[..10];
+    var target = Path.Combine(uploads, id);
+    Directory.CreateDirectory(target);
+    var skipFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bin", "obj", ".git", ".vs", "node_modules", "packages" };
+    long total = 0; var count = 0;
+    try
+    {
+        using var zip = new ZipArchive(file.OpenReadStream(), ZipArchiveMode.Read);
+        if (zip.Entries.Count > 30000) return Results.BadRequest("The zip holds too many files (limit 30,000). Zip only the project folder, without bin, obj or node_modules.");
+        var full = Path.GetFullPath(target) + Path.DirectorySeparatorChar;
+        foreach (var entry in zip.Entries)
+        {
+            if (entry.FullName.EndsWith('/') || entry.Name.Length == 0) continue;
+            var parts = entry.FullName.Replace('\\', '/').Split('/');
+            if (parts.Any(skipFolders.Contains)) continue;
+            var destination = Path.GetFullPath(Path.Combine(target, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+            if (!destination.StartsWith(full, StringComparison.OrdinalIgnoreCase)) continue;   // a path that tries to leave the folder
+            total += entry.Length;
+            if (total > 600L * 1024 * 1024) return Results.BadRequest("The unpacked project is larger than 600 MB.");
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            entry.ExtractToFile(destination, true);
+            count++;
+        }
+    }
+    catch (InvalidDataException) { try { Directory.Delete(target, true); } catch { } return Results.BadRequest("That file is not a valid .zip."); }
+
+    var found = new List<object>();
+    foreach (var csproj in Directory.EnumerateFiles(target, "*.csproj", SearchOption.AllDirectories).Take(40))
+    {
+        var dir = Path.GetDirectoryName(csproj)!;
+        var migrations = Directory.Exists(Path.Combine(dir, "Migrations"));
+        var ef = File.ReadAllText(csproj).Contains("EntityFrameworkCore", StringComparison.OrdinalIgnoreCase);
+        if (migrations || ef) found.Add(new { path = csproj, name = Path.GetFileNameWithoutExtension(csproj), hasMigrations = migrations });
+    }
+    if (found.Count == 0) return Results.BadRequest($"No EF Core project (.csproj) was found among the {count} files. Zip the folder that holds your .csproj and its Migrations folder.");
+    return Results.Ok(new { id, files = count, projects = found });
+});
+
+// ---- rehearse a SQL script on a copy ---------------------------------------------------------------
+
+const string TrialVariable = "MIGPROBE_TRIAL_CONNECTION";
+
+app.MapPost("/api/trial", (TrialRequest request) =>
+{
+    if (jobs.Values.Any(j => j.Status == "running")) return Results.Conflict("Another job is still running. Wait for it to finish.");
+    var provider = request.Provider is "SqlServer" or "PostgreSql" ? request.Provider : null;
+    if (provider is null) return Results.BadRequest("Choose SQL Server or PostgreSQL.");
+    var demo = request.Demo;
+    if (demo is not (null or "clean" or "dirty")) return Results.BadRequest("Unknown demo.");
+    if (demo is null && !request.ConfirmCopy) return Results.BadRequest("Tick the box to confirm this is a copy or test database, not production.");
+    var script = request.Script ?? "";
+    if (script.Trim().Length == 0) return Results.BadRequest("Paste or upload a SQL script first.");
+    if (script.Length > 3_000_000) return Results.BadRequest("The script is larger than 3 MB.");
+    string? connection = null, error = null;
+    if (demo is null)
+    {
+        (connection, error) = Inputs.Connection(provider, request.Connection, request.Fields);
+        if (connection is null) return Results.BadRequest(error);
+    }
+
+    var job = new Job { Id = Guid.NewGuid().ToString("N")[..8], Folder = "" };
+    jobs[job.Id] = job;
+    var secrets = new[] { connection, request.Connection?.Trim(), request.Fields?.Password }.OfType<string>().Concat(demo is null ? [] : DemoEngine.SecretsFor(root)).ToArray();
+
+    StartJob(job, async () =>
+    {
+        var work = Path.Combine(Path.GetTempPath(), "migprobe-web", job.Id);
+        Directory.CreateDirectory(work);
+        if (demo is not null)
+        {
+            string server;
+            try { server = await DemoEngine.EnsureAsync(root, provider, job.Add); }
+            catch (InvalidOperationException e) { job.Fail(e.Message); return; }
+            var demoEnv = DemoEnvironment(provider, server);
+            connection = DemoDatabase(provider, server, demo);
+            job.Add($"Preparing the demo database ({demo} data) on {provider}...");
+            var output = Path.Combine(work, "build");
+            if (await Exec(job, ["build", Path.Combine(root, DemoProject), "-c", "Debug", "-o", output, "-nologo", "-v", "q", "-tl:off"], null, secrets) != 0)
+            { job.Fail("The demo project did not build."); return; }
+            if (await Exec(job, ["run", "--no-build", "--project", "src/MigProbe.Live", "--", "demo-setup", "--assembly", Path.Combine(output, "ShopDemo.dll"), "--provider", provider, "--data", demo], demoEnv, secrets) != 0)
+            { job.Fail("The demo database could not be created."); return; }
+        }
+        var scriptFile = Path.Combine(work, "script.sql");
+        var resultFile = Path.Combine(work, "trial.json");
+        File.WriteAllText(scriptFile, script);
+        job.Add("Reading every table of the copy...");
+        job.Add("Running your script inside one transaction, then rolling it back...");
+        var code = await Exec(job, ["run", "--no-build", "--project", "src/MigProbe.Trial", "--", "--provider", provider, "--connection-env", TrialVariable, "--script", scriptFile, "--out", resultFile],
+            new Dictionary<string, string?> { [TrialVariable] = connection }, secrets);
+        job.ExitCode = code;
+        if (code is not (0 or 10 or 20 or 40) || !File.Exists(resultFile)) { job.Fail(job.LastLine ?? "The rehearsal could not be completed."); return; }
+
+        var report = JsonNode.Parse(File.ReadAllText(resultFile))!.AsObject();
+        report["kind"] = "rehearsal";
+        report["project"] = demo is not null ? "Example script on the demo database (" + demo + " data)" : request.Source is { Length: > 0 } ? request.Source : "SQL script";
+        report["demo"] = demo;
+        report["predictedRows"] = report["rows"]?.DeepClone();
+        report["scriptText"] = script.Length > 20000 ? script[..20000] + "\n-- (shortened)" : script;
+        if (code != 40)
+        {
+            var folderPath = Path.Combine(root, "results", "migprobe-checks");
+            Directory.CreateDirectory(folderPath);
+            var file = $"check-{DateTime.Now:yyyyMMdd-HHmmss}.json";
+            File.WriteAllText(Path.Combine(folderPath, file), report.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            report["file"] = file;
+        }
         job.Result = report.ToJsonString();
         try { Directory.Delete(work, true); } catch { }
     });
@@ -343,6 +482,18 @@ static string Scrub(string line, string[]? secrets)
     return Regex.Replace(line, @"(?i)\b(password|pwd)\s*=\s*[^;\s]+", "$1=***");
 }
 
+// The demo runs on this app's own Docker containers (see DemoEngine). The demo programs read the server from these
+// two variables, so the password never goes into a file the user has to edit or into the page.
+static Dictionary<string, string?> DemoEnvironment(string provider, string server) =>
+    provider == "SqlServer" ? new() { ["MIGPROBE_SQLSERVER"] = server } : new() { ["MIGPROBE_POSTGRES"] = server };
+
+static string DemoDatabase(string provider, string server, string data)
+{
+    var name = $"migprobe_demo_{data}";
+    if (provider == "SqlServer") return new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(server) { InitialCatalog = name }.ConnectionString;
+    return new Npgsql.NpgsqlConnectionStringBuilder(server) { Database = name }.ConnectionString;
+}
+
 string? ResultFolder(string folder)
 {
     if (!folderName.IsMatch(folder)) return null;
@@ -399,6 +550,8 @@ static string FindRoot()
 record Freeze(bool Ok, int Total, List<string> Changed);
 
 record CheckRequest(string? Project, string? Provider, string? Connection, string? Context, string? Demo, ConnectionFields? Fields);
+
+record TrialRequest(string? Provider, string? Connection, ConnectionFields? Fields, string? Script, bool ConfirmCopy, string? Source, string? Demo);
 
 record RunRequest(string Set, string? Only, List<string>? Providers, bool Keep, string? Name, string? Confirm);
 
