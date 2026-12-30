@@ -22,3 +22,5 @@ datasets/
 
 results/aistudy/_build/
 docker/demo.local.json
+# Atlas results may not be published without Ariga's written consent (agreement section 1.5(v))
+results/atlas/

@@ -21,6 +21,7 @@ public static class Program
         var root = FindRoot();
         if (args is ["bench", ..]) return await Bench.BenchRunner.RunAsync(root, args);
         if (args is ["bench-check", ..]) return await Bench.BenchCheckers.RunAsync(root, args);
+        if (args is ["bench-sql", ..]) return await Bench.BenchScripts.RunAsync(root, args);
         var output = Path.GetFullPath(Option("--out") ?? Path.Combine("results", "week1"), root);
         var raw = Path.Combine(output, "raw");
         var sql = Path.Combine(output, "sql");
