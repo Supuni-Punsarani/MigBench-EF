@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MigProbe · rehearse a database migration before it touches real data</title>
+<title>MigProbe · check a database migration before you run it</title>
 <meta name="description" content="Paste a SQL script or upload your project. MigProbe tells you whether a database migration will work, fail, or quietly change your data.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M8 17l5 5 11-12' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="site.css">
@@ -26,11 +26,9 @@
   <div class="wrap top-in">
     <a class="brand" href="#top"><svg width="32" height="32"><use href="#logo"/></svg>MigProbe</a>
     <nav aria-label="Main">
-      <a href="#bring">What you can bring</a>
       <a href="#how">How it works</a>
       <a href="#answers">The answers</a>
       <a href="#faq">Questions</a>
-      <a href="research.html">Workbench</a>
       <a class="cta" href="#try">Check my migration</a>
     </nav>
   </div>
@@ -40,14 +38,13 @@
 <section class="hero">
   <div class="wrap hero-in">
     <div>
-      <span class="eyebrow">● Runs on your computer · nothing is uploaded to the internet</span>
       <h1>Know what a migration will do to your <em>data</em> before you run it.</h1>
-      <p class="lead">Paste a SQL script, drop a file, or upload your project. MigProbe tells you, in plain words, whether the change will work, fail, or quietly change your data.</p>
+      <p class="lead">MigProbe checks an EF Core migration or a SQL script against the data in your database. It tells you whether it will work, fail, or quietly change values, and how many rows are affected.</p>
       <div class="actions">
         <a class="btn primary big" href="#try">Check my migration</a>
         <button class="btn big" type="button" id="heroExample">Try an example first</button>
       </div>
-      <p class="fine">Works with SQL Server and PostgreSQL. A research prototype: it helps you decide, it does not replace your backups.</p>
+      <p class="fine">For SQL Server 2022 and PostgreSQL 16. A research prototype: keep your backups.</p>
     </div>
     <div class="hero-art" aria-hidden="true">
       <svg viewBox="0 0 520 420" role="img">
@@ -88,7 +85,7 @@
     </div>
   </div>
   <div class="wrap trust">
-    <div><svg width="40" height="40"><use href="#lock"/></svg><p><b>Stays on your computer</b><span>This page and its engine run locally. Your script and your data are never sent anywhere.</span></p></div>
+    <div><svg width="40" height="40"><use href="#lock"/></svg><p><b>Use test data</b><span>Your script and files are processed on the server that runs this page. Do not enter production or private details.</span></p></div>
     <div><svg width="40" height="40"><use href="#undo"/></svg><p><b>Everything is rolled back</b><span>A SQL script is rehearsed inside one transaction and then undone. The copy ends as it began.</span></p></div>
     <div><svg width="40" height="40"><use href="#eye"/></svg><p><b>Plain-words answers</b><span>Will it work, fail, or silently change values? How many rows? What do I do next?</span></p></div>
   </div>
@@ -96,29 +93,25 @@
 
 <section class="block" id="bring">
   <div class="wrap">
-    <div class="head"><h2>Bring whatever you have</h2><p>People arrive with different things in hand. Pick the one that looks like yours; MigProbe recognises it and tells you what happens next.</p></div>
+    <div class="head"><h2>What you can check</h2><p>Use whichever you have. MigProbe recognises it.</p></div>
     <div class="grid c4">
       <article class="card opt">
         <div class="pic"><svg viewBox="0 0 120 90" width="150"><rect x="14" y="8" width="92" height="74" rx="10" fill="#fff" stroke="#c7d2fe" stroke-width="2.500"/><rect x="26" y="22" width="40" height="6" rx="3" fill="#4f46e5"/><rect x="26" y="36" width="68" height="6" rx="3" fill="#c7d2fe"/><rect x="26" y="50" width="52" height="6" rx="3" fill="#c7d2fe"/><rect x="26" y="64" width="30" height="6" rx="3" fill="#a5b4fc"/><path d="M96 70l10-10-4-4-10 10-2 6z" fill="#e39b00"/></svg></div>
-        <span class="tag run">Rehearsed on a copy</span>
         <h3>Paste SQL or any text</h3>
         <p>A script from a colleague, a chat answer, a ticket. Code blocks inside longer text are found for you.</p>
       </article>
       <article class="card opt">
         <div class="pic"><svg viewBox="0 0 120 90" width="150"><path d="M30 8h44l22 22v52a4 4 0 01-4 4H30a4 4 0 01-4-4V12a4 4 0 014-4z" fill="#fff" stroke="#c7d2fe" stroke-width="2.500"/><path d="M74 8v22h22" fill="#eeedfd" stroke="#c7d2fe" stroke-width="2.500"/><text x="60" y="64" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="800" font-size="17" fill="#4f46e5">.sql</text></svg></div>
-        <span class="tag run">Rehearsed on a copy</span>
         <h3>Drop a .sql or .txt file</h3>
         <p>Exported migration scripts, <code>dotnet ef migrations script</code> output, or any plain text file.</p>
       </article>
       <article class="card opt">
         <div class="pic"><svg viewBox="0 0 120 90" width="150"><path d="M14 30a6 6 0 016-6h22l8 9h44a6 6 0 016 6v34a6 6 0 01-6 6H20a6 6 0 01-6-6z" fill="#c7d2fe"/><rect x="48" y="40" width="26" height="36" rx="4" fill="#fff" stroke="#4f46e5" stroke-width="2.500"/><path d="M60 40v36M48 52h12M60 60h14" stroke="#4f46e5" stroke-width="2.500"/></svg></div>
-        <span class="tag read">Predicted, read-only</span>
         <h3>Upload your EF Core project</h3>
         <p>Zip the folder with your .csproj and Migrations. MigProbe builds it and predicts from your real data.</p>
       </article>
       <article class="card opt">
         <div class="pic"><svg viewBox="0 0 120 90" width="150"><ellipse cx="60" cy="24" rx="34" ry="12" fill="#c7d2fe"/><path d="M26 24v40c0 7 15 12 34 12s34-5 34-12V24" fill="#a5b4fc"/><path d="M26 44c0 7 15 12 34 12s34-5 34-12" fill="none" stroke="#fff" stroke-width="3"/><path d="M92 14l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z" fill="#e39b00"/></svg></div>
-        <span class="tag">Nothing to prepare</span>
         <h3>Start from an example</h3>
         <p>No files yet? Load a sample script and a demo shop database to see how an answer looks.</p>
       </article>
@@ -165,8 +158,8 @@
         <h3>2 · Which database?</h3>
         <p class="sub" id="p2sub"></p>
         <div id="srcChoice" class="choice">
-          <label><input type="radio" name="src" value="own" checked><div><b>My own database</b><span>A copy or test database that you can reach from this computer.</span></div></label>
-          <label><input type="radio" name="src" value="demo"><div><b>The demo shop database</b><span>Five customers, four orders. Needs Docker running. Nothing of yours is touched.</span></div></label>
+          <label><input type="radio" name="src" value="own" checked><div><b>My own database</b><span>A copy or test database that this server can reach.</span></div></label>
+          <label><input type="radio" name="src" value="demo"><div><b>The demo shop database</b><span>Five customers, four orders. Nothing of yours is touched.</span></div></label>
         </div>
         <div id="demoBox" hidden>
           <div class="choice">
@@ -235,29 +228,22 @@
       <article class="card out"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#fff3d6"/><path d="M42 12L74 68H10z" fill="#e39b00"/><path d="M42 33v18M42 58v1" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg><h3>Changes data</h3><p>It succeeds without an error, but some values are altered or lost. The dangerous one.</p></article>
       <article class="card out"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="#edeef3"/><circle cx="42" cy="42" r="28" fill="#6b6f85"/><path d="M34 35a8 8 0 1115 3c-2 3-7 4-7 9M42 56v.5" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/></svg><h3>Cannot tell</h3><p>Part of it is outside what MigProbe can judge. You are told which part.</p></article>
     </div>
-    <div class="stats" aria-label="How well it did in testing">
-      <div><b>235 / 240</b><span>benchmark checks correct</span></div>
-      <div><b>3</b><span>“cannot tell” (honest)</span></div>
-      <div><b>2</b><span>wrong answers, reported openly</span></div>
-      <div><b>23 / 24</b><span>real-data cases matched</span></div>
-    </div>
   </div>
 </section>
 
 <section class="block alt" id="faq">
   <div class="wrap" style="max-width:820px">
     <div class="head"><h2>Questions people ask</h2></div>
-    <details class="faq"><summary>Is my data or my script sent anywhere?</summary><p>No. The page and the engine run on your own computer (address 127.0.0.1) and only talk to the database you choose. Nothing goes to the internet.</p></details>
+    <details class="faq"><summary>Is my data or my script sent anywhere?</summary><p>It goes to the server that runs this page, which connects only to the database you choose. Checks are saved there, so whoever can use that server may see them. To keep everything on your own computer, <a href="https://github.com/Supuni-Punsarani/MigBench-EF">run MigProbe yourself</a>.</p></details>
     <details class="faq"><summary>Will it change my database?</summary><p>An EF Core project is checked by reading only (SELECT queries). A SQL script is different: to find out what really happens, it is run inside a transaction on the database you point it at, and then rolled back. That is why it must be a copy or a test database, and why you have to confirm it. The tool also checks afterwards that the table sizes are unchanged.</p></details>
     <details class="faq"><summary>What kinds of text can I paste?</summary><p>SQL scripts for SQL Server (with GO separators) or PostgreSQL. If you paste a longer text, such as a chat answer or a ticket, MigProbe takes the SQL code blocks from it. A C# migration file alone is not enough, because the answer depends on your model: zip the project instead.</p></details>
     <details class="faq"><summary>What does “cannot tell” mean for my project?</summary><p>When a migration contains hand-written SQL, MigProbe's read-only prediction cannot judge it. Paste that SQL as a script and rehearse it on a copy instead; that measures the real result.</p></details>
     <details class="faq"><summary>Is a “Safe” answer a guarantee?</summary><p>No. It describes your data copy as it is now. Production data can differ, so check against a recent copy, keep your normal backup, and re-check if data changes. In testing, 2 of 240 answers were wrong, and they are reported openly.</p></details>
-    <details class="faq"><summary>What is the Workbench?</summary><p>The older, more technical view: benchmark scenarios, history of checks, dashboards and result files. Use it for research work; use this page for everyday checks.</p></details>
   </div>
 </section>
 </main>
 
-<footer><div class="wrap"><span><b>MigProbe</b> · research prototype for checking EF Core and SQL migrations on SQL Server 2022 and PostgreSQL 16.</span><span><a href="research.html">Workbench &amp; history</a></span></div></footer>
+<footer><div class="wrap"><span><b>MigProbe</b> · checks EF Core and SQL migrations before you run them.</span><span><a href="https://github.com/Supuni-Punsarani/MigBench-EF">Source code</a></span></div></footer>
 
 <script src="site.js"></script>
 </body>
